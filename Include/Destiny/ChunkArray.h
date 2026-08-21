@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Memory.h"
-#include "Utilities.h"
-#include "Optional.h"
-#include "Array.h"
+#include "Destiny/Memory.h"
+#include "Destiny/Utilities.h"
+#include "Destiny/Optional.h"
+#include "Destiny/Array.h"
 
 #include <stdexcept>
 #include <cstdint>

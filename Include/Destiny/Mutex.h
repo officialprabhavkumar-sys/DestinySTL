@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Atomic.h"
+#include "Destiny/Atomic.h"
 
 #include <Thread>
 

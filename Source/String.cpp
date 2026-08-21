@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "SharedDetail.h"
-#include "String.h"
+#include "Destiny/SharedDetail.h"
+#include "Destiny/String.h"
 
 namespace destiny
 {

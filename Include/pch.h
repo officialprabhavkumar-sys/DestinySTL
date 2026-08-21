@@ -8,7 +8,7 @@
 #define PCH_H
 
 // add headers that you want to pre-compile here
-#include "Utilities.h"
-#include "Optional.h"
+#include "Destiny/Utilities.h"
+#include "Destiny/Optional.h"
 
 #endif //PCH_H

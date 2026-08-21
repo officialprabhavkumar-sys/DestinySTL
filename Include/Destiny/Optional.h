@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Utilities.h"
-#include "Memory.h"
+#include "Destiny/Utilities.h"
+#include "Destiny/Memory.h"
 
 namespace destiny
 {

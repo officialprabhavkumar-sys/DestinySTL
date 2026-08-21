@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Optional.h"
-#include "Utilities.h"
+#include "Destiny/Optional.h"
+#include "Destiny/Utilities.h"
 
 #include <stdexcept>
 

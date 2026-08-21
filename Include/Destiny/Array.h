@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Memory.h"
-#include "SharedDetail.h"
-#include "Slice.h"
+#include "Destiny/Memory.h"
+#include "Destiny/SharedDetail.h"
+#include "Destiny/Slice.h"
 
 #include <stdexcept>
 #include <iostream>

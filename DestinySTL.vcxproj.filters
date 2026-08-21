@@ -3,4 +3,36 @@
   <ItemGroup>
     <Text Include="Style.txt" />
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Include\Array.h" />
+    <ClInclude Include="Include\Atomic.h" />
+    <ClInclude Include="Include\ChunkArray.h" />
+    <ClInclude Include="Include\Memory.h" />
+    <ClInclude Include="Include\Mutex.h" />
+    <ClInclude Include="Include\Optional.h" />
+    <ClInclude Include="Include\pch.h" />
+    <ClInclude Include="Include\SharedDetail.h" />
+    <ClInclude Include="Include\Slice.h" />
+    <ClInclude Include="Include\String.h" />
+    <ClInclude Include="Include\Timer.h" />
+    <ClInclude Include="Include\Utilities.h" />
+    <ClInclude Include="Tests\StringTests.h" />
+    <ClInclude Include="Include\Destiny\Array.h" />
+    <ClInclude Include="Include\Destiny\Atomic.h" />
+    <ClInclude Include="Include\Destiny\ChunkArray.h" />
+    <ClInclude Include="Include\Destiny\Memory.h" />
+    <ClInclude Include="Include\Destiny\Mutex.h" />
+    <ClInclude Include="Include\Destiny\Optional.h" />
+    <ClInclude Include="Include\Destiny\pch.h" />
+    <ClInclude Include="Include\Destiny\SharedDetail.h" />
+    <ClInclude Include="Include\Destiny\Slice.h" />
+    <ClInclude Include="Include\Destiny\String.h" />
+    <ClInclude Include="Include\Destiny\Timer.h" />
+    <ClInclude Include="Include\Destiny\Utilities.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\DestinySTL.cpp" />
+    <ClCompile Include="Source\pch.cpp" />
+    <ClCompile Include="Source\String.cpp" />
+  </ItemGroup>
 </Project>

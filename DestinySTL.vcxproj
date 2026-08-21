@@ -96,6 +96,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AssemblerOutput>NoListing</AssemblerOutput>
+      <AdditionalIncludeDirectories>$(SolutionDir)Include;</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>
@@ -118,6 +119,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AssemblerOutput>NoListing</AssemblerOutput>
+      <AdditionalIncludeDirectories>$(SolutionDir)Include;</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>
@@ -138,6 +140,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AssemblerOutput>NoListing</AssemblerOutput>
+      <AdditionalIncludeDirectories>$(SolutionDir)Include;</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>
@@ -161,6 +164,7 @@
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AssemblerOutput>All</AssemblerOutput>
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
+      <AdditionalIncludeDirectories>$(SolutionDir)Include;</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>
@@ -173,6 +177,41 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <Text Include="Style.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Include\Array.h" />
+    <ClInclude Include="Include\Atomic.h" />
+    <ClInclude Include="Include\ChunkArray.h" />
+    <ClInclude Include="Include\Destiny\Array.h" />
+    <ClInclude Include="Include\Destiny\Atomic.h" />
+    <ClInclude Include="Include\Destiny\ChunkArray.h" />
+    <ClInclude Include="Include\Destiny\Memory.h" />
+    <ClInclude Include="Include\Destiny\Mutex.h" />
+    <ClInclude Include="Include\Destiny\Optional.h" />
+    <ClInclude Include="Include\Destiny\pch.h" />
+    <ClInclude Include="Include\Destiny\SharedDetail.h" />
+    <ClInclude Include="Include\Destiny\Slice.h" />
+    <ClInclude Include="Include\Destiny\String.h" />
+    <ClInclude Include="Include\Destiny\Timer.h" />
+    <ClInclude Include="Include\Destiny\Utilities.h" />
+    <ClInclude Include="Include\Memory.h" />
+    <ClInclude Include="Include\Mutex.h" />
+    <ClInclude Include="Include\Optional.h" />
+    <ClInclude Include="Include\pch.h" />
+    <ClInclude Include="Include\SharedDetail.h" />
+    <ClInclude Include="Include\Slice.h" />
+    <ClInclude Include="Include\String.h" />
+    <ClInclude Include="Include\Timer.h" />
+    <ClInclude Include="Include\Utilities.h" />
+    <ClInclude Include="Tests\StringTests.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\DestinySTL.cpp" />
+    <ClCompile Include="Source\pch.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Source\String.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -3,11 +3,10 @@
 
 #include "pch.h"
 
-#include "Timer.h"
-#include "String.h"
-#include "Array.h"
-#include "ChunkArray.h"
-#include "StringTests.h"
+#include "Destiny/Timer.h"
+#include "Destiny/String.h"
+#include "Destiny/Array.h"
+#include "Destiny/ChunkArray.h"
 
 #include <string>
 #include <vector>
