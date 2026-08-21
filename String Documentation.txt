@@ -1,0 +1,96 @@
+This documentation explains the behaviour of and operations possible with String and DynamicString containers of destinySTL.
+
+String
+
+Overview:
+
+The destiny::String container provides a fixed sized immutable sequence of chars always followed by a null termination character.
+The container guarantees no wasted/empty space after the null termination character for any string created by the user.
+All operations guarantee that the original buffer will not be modified.
+All static views created on it are stable so long as the buffer they reference remains alive and is not replaced or deallocated.
+
+Details:
+
+The destiny::String container provides the following methods:
+
+Constructors:
+
+1. From const char*, copies the buffer, O(N) time complexity with N being the number of chars. Scans the buffer twice.
+2. From const StaticStringView&, copies the buffer, also O(N) time complexity but is faster than const char* constructor.
+	It is faster because it knows the size of the buffer beforehand from the string view.
+	destiny::StringView, destiny::DynamicString can both be implicitly converted to StaticStringView.
+3. From const destiny::String&, copies the buffer, also O(N) time complexity but is faster than const char*, same reason as above.
+4. From destiny::String&&, moves the buffer, O(1) time complexity. The other string is still fully functional, just empty.
+
+Operators:
+
+1. ( = ) : Copies the buffer of the right value unless the right value is a String&&, in which case moves the buffer.
+	Note : The right value remains fully functional, just empty and the previous buffer and any views on it should be considered invalid.
+2. ( [] ) : General indexing support, not guarded, fast.
+3. ( ==, !=, <, >, <=, >= ) : All of these operations are supported by lexicographical comparison.
+4. ( + ) : Returns a new string with the concatenated result of left_string + right_string.
+5. ( bool ) : explicit casts to bool true if string is non empty, else returns false.
+
+Other public API:
+
+1. GetCString() : Returns const char* pointing to the start of the buffer.
+2. GetLen() : Returns size_t length of the buffer, not including the null termination character.
+	eg : "Hello World!" : 12, "Hello" : 5, "" : 0, " " : 1
+3. Get() : Guarded indexing support, takes a signed long long index from 0 to length_of_sequence - 1.
+	Supports negative indexing. Formula if index is negative : lookup_index = string_length + provided_negative_index.
+	Eg : -1 will always return the last character (if present, else it will throw) of the buffer.
+4. TakeOwnershipOf() : Returns nothing. Takes char* and takes ownership of the buffer.
+	Note : Finds the buffer length by itself and hence buffer needs to be null terminated.
+5. MakeCopyOf() : Static class method. Takes const char*, copies the buffer and returns the copy as const char*.
+6. GetStaticStringView() : Returns a destiny::StaticStringView. Takes the following optional arguments:
+	i. destiny::Optional<long long> start : start index, may be positive or negative.
+	ii. destiny::Optional<long long> stop : stop index, may be positive or negative.
+
+	Note : Supports negative indexing for each one and has bounded region, will not throw.
+7. GetSlice() : Returns a destiny::String. Takes the following optional arguments:
+	i. destiny::Optional<long long> start : start index, may be positive or negative.
+	ii. destiny::Optional<long long> stop : stop index, may be positive or negative.
+	iii. destiny::Optional<long long> step : step jumps, may be positive or negative. Changes how start and stop are interpreted based on sign.
+
+	Note : Supports negative indexing for each and every one and internally uses a destiny::Slice and destiny::Resolved Slice.
+	Refer to them for more information.
+8. GetDynamicSlice() : Same as GetSlice but this one returns a destiny::DynamicString.
+9. GetBeforeFirstStatic() : Takes a const destiny::StaticStringView& and returns another StaticStringView.
+	The view returned will be of the buffer before the first match of the sequence in the provided StaticStringView.
+	Note : If sequence is not matched anywhere in the buffer, the view will be empty.
+	This Note is valid for GetAfterFirstStatic(), GetBeforeLastStatic() and GetAfterLastStatic() too.
+10. GetAfterFirstStatic() : same as GetBeforeFirstStatic() but the view returned will be the buffer after the provided sequence's first match.
+11. GetBeforeLastStatic() : same as GetBeforeFirstStatic() but the view returned will be the buffer before the provided sequence's last match.
+12. GetAfterLastStatic() : same as GetBeforeFirstStatic() but the view returned will be the buffer after the provided sequence's last match.
+13. GetStaticTrimmedView() : Returns a StaticStringView with first and last character being non whitespaces.
+14. GetStaticLTrimmedView() : Returns a StaticStringView with it's first character being non whitespace.
+15. GetStaticRTrimmedView() : Returns a StaticStringView with it's last character being non whitespace.
+16. Find() : Takes a StaticStringView& and returns the first match's index of the provided sequence as a destiny::Optional<size_t>.
+17. RFind() : Takes a StaticStringView& and returns the last match's index of the provided sequence as a destiny::Optional<size_t>.
+18. FindAll() : Takes a StaticStringView& and returns all the indexes of sequence matches of the provided sequence in a destiny::Array<size_t>.
+19. RFindAll() : Same as FindAll but the indexes are in reverse, so last sequence match comes first.
+20. Count() : Takes a StaticStringView& and returns a size_t as the total count of non overlapping matches of the sequence in the entire string.
+21. StartsWith() : Takes a StaticStringView& and returns true if the string starts with the sequence in the provided StaticStringView, else returns false.
+22. EndsWith() : Takes a StaticStringView& and returns true if the string ends with the sequence in the provided StaticStringView, else returns false.
+23. Contains() : Takes a StaticStringView& and returns true if the sequence in the provided StaticStringView is present in the string, else returns false.
+24. Reset() : Frees the char buffer held by the string and resets to it's default of a single null termination char (starts pointing to destiny::NULL_STRING).
+	Note : All views on the char buffer are invalidated.
+25. Trim() : Returns a new string with a new buffer with all the front and trailing whitespaces removed.
+26. LTrim() : Returns a new string with a new buffer with all the front whitespaces removed.
+27. RTrim() : Returns a new string with a new buffer with all the trailing whitespaces removed.
+28. Append() : Takes a StaticStringView and returns a new string that is the concatenation of the string where the append was called,
+	and the provided StaticStringView.
+29. Replace() : Takes a StaticStringView to_replace and another StaticStringView with_replace and returns a new string,
+	with to_replace replaced with with_replace.
+30. Insert() : Takes a StaticStringView and a size_t index and returns a new string with the provided view's data at the provided index.
+31. Erase() : Has two overloads:
+	i. One takes a const StaticStringView& and returns a new string with all matches of that sequence removed.
+	ii. Second takes a size_t index start and an optional stop index, if none is provided the entire rest of the region is selected.
+	Removes the selected region and returns a new string.
+32. IsEmpty() : Returns bool true if string length is 0, else returns false.
+33. Front() : Returns the first const char& of the string. Contract violation if string is empty, will return null terminator.
+34. Back() : Returns the last const char& of the string. Contract violation if string is empty, will return null terminator.
+35. begin() : Returns a const char* to the start of the string.
+36. end() : Returns a const char* to the end of the string that points one past the last valid character.
+
+Note: An empty string points towards the destiny::NULL_STRING read only buffer and hence modifying it in any way is UB.

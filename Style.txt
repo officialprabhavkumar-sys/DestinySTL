@@ -1,0 +1,69 @@
+DestinySTL must always favor readability, correctness and predictable performance over cleverness.
+Performance critical function and method must be profiled where practical.
+Public APIs must remain intuitive and consistent across all classes.
+
+DestinySTL shall follow the following style where applicable:
+
+Files containing and named after structs or classes must be PascalCase.
+All cpp files related to a PascalCased header file must be PascalCased.
+Files containing purely functions and not related to a PascalCased header file must be snake_case or snake-case.
+
+Use tabs instead of 4 spaces for structuring.
+
+Everything must be wrapped in namespace "destiny".
+
+"using namespace" is prohibited in header files.
+
+All global variables and static member variables must be UPPER_SNAKE_CASE.
+
+Class names must be PascalCase.
+Private class variables must be prefixed "pvt_" followed by PascalCase name.
+Protected class variables must be prefixed "pro_" followed by PascalCase name.
+Public class variables must be prefixed "pub_" followed by PascalCase name.
+Method names must be PascalCase.
+Methods that do not modify the object must be declared const.
+All methods overriding a virtual method must be declared override.
+
+Temporary variable names must be snake_case. (eg : temporary variables used in functions and methods.)
+
+Function names must be PascalCase.
+
+Argument names across all functions and methods must be snake_case.
+
+Functions and methods that cannot throw must be marked noexcept where practical.
+
+All non-trivial functions and methods must be documented with block comments. (eg : /* ... */ )
+Self explanatory functions and methods do not require comments.
+
+[[nodiscard]] must be used where applicable.
+
+Pointer (*) must be placed with the type definition, not the variable name. (eg : int* ptr)
+
+Opening brace ({) must always be placed in the next line relative to the frame definition.
+Closing brace (}) must always be placed separately in a new line.
+
+No maximum line length but no two statement terminators (;) must appear in a single line unless used in a single line lambda or for loops.
+No more than 3 statement terminators (;) must appear in a single line lambda. If more are needed, consider alternatives.
+
+Structs should represent lightweight aggregates with public data. (eg. Return structures used for returning multiple values.)
+Classes should encapsulate state and behaviour. (eg. String, Array)
+
+Access specifier order:
+
+private
+protected
+public
+
+Methods ordering:
+
+private:
+Static members.
+Data members.
+Private helper methods.
+
+public:
+
+Constructors
+Destructors
+Operators
+Public API

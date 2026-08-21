@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="DestinySTL.vcxproj" Id="3775a36d-5441-43dd-901a-3874557c892d" />
+</Solution>
