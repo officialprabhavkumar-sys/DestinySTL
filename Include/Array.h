@@ -67,7 +67,8 @@ namespace destiny
 		T Pop(T* buffer, size_t buffer_used, Optional<size_t> index_optional)
 		{
 			size_t index = index_optional.ValueOr(buffer_used - 1);
-			if (index >= buffer_used) throw std::out_of_range("Index out of range.");
+			if (index >= buffer_used)
+				throw std::out_of_range("Index out of range.");
 
 			T value(utilities::AsRValue(buffer[index])); // Moving the value.
 
@@ -205,7 +206,8 @@ namespace destiny
 
 		Array<T>& ClearAndCopy(const T* source, size_t to_copy)
 		{
-			if (pvt_Capacity < to_copy) throw std::out_of_range("Source exceeds target's capacity.");
+			if (pvt_Capacity < to_copy)
+				throw std::out_of_range("Source exceeds target's capacity.");
 
 			Clear();
 			memory::CopyConstructRange<T>(pvt_Array, source, to_copy);
@@ -221,7 +223,8 @@ namespace destiny
 
 		Array(T* array, size_t used, size_t capacity) // Takes ownership of the buffer.
 		{
-			if (capacity < used) throw std::invalid_argument("Capacity cannot be less than used.");
+			if (capacity < used)
+				throw std::invalid_argument("Capacity cannot be less than used.");
 			pvt_Array = array;
 			pvt_Used = used;
 			pvt_Capacity = capacity;
@@ -263,14 +266,16 @@ namespace destiny
 
 		Array<T>& operator=(const Array<T>& other)
 		{
-			if (&other == this) return *this;
+			if (&other == this)
+				return *this;
 
 			return ClearAndCopy(other.GetCArray(), other.GetUsed());
 		}
 
 		Array<T>& operator=(Array<T>&& other)
 		{
-			if (&other == this) return *this;
+			if (&other == this)
+				return *this;
 
 			ReleaseArray();
 
@@ -351,7 +356,8 @@ namespace destiny
 
 		Array<T>& Append(const T& value)
 		{
-			if (pvt_Used == pvt_Capacity) throw std::out_of_range("Array full.");
+			if (pvt_Used == pvt_Capacity)
+				throw std::out_of_range("Array full.");
 
 			memory::CopyConstructAt(pvt_Array + pvt_Used, value);
 			pvt_Used++;
@@ -360,7 +366,8 @@ namespace destiny
 
 		Array<T>& Append(utilities::remove_reference<T>&& value)
 		{
-			if (pvt_Used == pvt_Capacity) throw std::out_of_range("Array full.");
+			if (pvt_Used == pvt_Capacity)
+				throw std::out_of_range("Array full.");
 
 			memory::MoveConstructAt(pvt_Array + pvt_Used, value);
 			pvt_Used++;
@@ -369,7 +376,8 @@ namespace destiny
 
 		Array<T>& Remove(size_t index)
 		{
-			if (index >= pvt_Used) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_Used)
+				throw std::out_of_range("Index out of range.");
 
 			memory::DestroyAndPack(pvt_Array, index, pvt_Used);
 			pvt_Used--;
@@ -378,9 +386,12 @@ namespace destiny
 
 		Array<T>& Insert(size_t index, const T& value)
 		{
-			if (index == pvt_Used) return Append(value);
-			if (index > pvt_Used) throw std::out_of_range("Index out of range.");
-			if (pvt_Used == pvt_Capacity) throw std::runtime_error("Array full.");
+			if (index == pvt_Used)
+				return Append(value);
+			if (index > pvt_Used)
+				throw std::out_of_range("Index out of range.");
+			if (pvt_Used == pvt_Capacity)
+				throw std::runtime_error("Array full.");
 
 			ArrayDetail::Insert(pvt_Array, index, value, pvt_Used);
 			pvt_Used++;
@@ -389,9 +400,12 @@ namespace destiny
 
 		Array<T>& Insert(size_t index, utilities::remove_reference<T>&& value)
 		{
-			if (index == pvt_Used) return Append(value);
-			if (index > pvt_Used) throw std::out_of_range("Index out of range.");
-			if (pvt_Used == pvt_Capacity) throw std::out_of_range("Array full.");
+			if (index == pvt_Used)
+				return Append(value);
+			if (index > pvt_Used)
+				throw std::out_of_range("Index out of range.");
+			if (pvt_Used == pvt_Capacity)
+				throw std::out_of_range("Array full.");
 
 			ArrayDetail::Insert(pvt_Array, index, utilities::AsRValue(value), pvt_Used);
 			pvt_Used++;
@@ -400,7 +414,8 @@ namespace destiny
 
 		T Pop(destiny::Optional<size_t> index_optional = {})
 		{
-			if (pvt_Used == 0) throw std::runtime_error("Array is empty.");
+			if (pvt_Used == 0)
+				throw std::runtime_error("Array is empty.");
 
 			T value = ArrayDetail::Pop(pvt_Array, pvt_Used, index_optional);
 			pvt_Used--;
@@ -477,7 +492,8 @@ namespace destiny
 
 		DynamicArray(T* array, size_t used, size_t capacity)
 		{
-			if (capacity < used) throw std::invalid_argument("Capacity cannot be less than used.");
+			if (capacity < used)
+				throw std::invalid_argument("Capacity cannot be less than used.");
 			pvt_Array = array;
 			pvt_Used = used;
 			pvt_Capacity = capacity;
@@ -529,7 +545,8 @@ namespace destiny
 
 		DynamicArray<T>& operator=(const DynamicArray<T>& other)
 		{
-			if (&other == this) return *this;
+			if (&other == this)
+				return *this;
 
 			ClearAndCopy(other.pvt_Array, other.pvt_Used);
 			return *this;
@@ -537,7 +554,8 @@ namespace destiny
 
 		DynamicArray<T>& operator=(DynamicArray<T>&& other) noexcept
 		{
-			if (&other == this) return *this;
+			if (&other == this)
+				return *this;
 
 			memory::DestroyAndDeallocate<T>(pvt_Array, pvt_Used);
 			pvt_Array = other.pvt_Array;
@@ -552,7 +570,8 @@ namespace destiny
 
 		DynamicArray<T>& operator=(const Array<T>& other)
 		{
-			if (&other == this) return *this;
+			if (&other == this)
+				return *this;
 
 			ClearAndCopy(other.pvt_Array, other.pvt_Used);
 			return *this;
@@ -560,7 +579,8 @@ namespace destiny
 
 		DynamicArray<T>& operator=(Array<T>&& other) noexcept
 		{
-			if (&other == this) return *this;
+			if (&other == this)
+				return *this;
 
 			memory::DestroyAndDeallocate<T>(pvt_Array, pvt_Used);
 			pvt_Array = other.pvt_Array;
@@ -660,7 +680,8 @@ namespace destiny
 
 		DynamicArray<T>& Remove(size_t index)
 		{
-			if (index >= pvt_Used) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_Used)
+				throw std::out_of_range("Index out of range.");
 
 			memory::DestroyAndPack(pvt_Array, index, pvt_Used);
 			pvt_Used--;
@@ -669,8 +690,10 @@ namespace destiny
 
 		DynamicArray<T>& Insert(size_t index, const T& value)
 		{
-			if (index == pvt_Used) return Append(value);
-			if (index > pvt_Used) throw std::out_of_range("Index out of range.");
+			if (index == pvt_Used)
+				return Append(value);
+			if (index > pvt_Used)
+				throw std::out_of_range("Index out of range.");
 
 			if (pvt_Used == pvt_Capacity)
 			{
@@ -684,8 +707,10 @@ namespace destiny
 
 		DynamicArray<T>& Insert(size_t index, utilities::remove_reference<T>&& value)
 		{
-			if (index == pvt_Used) return Append(value);
-			if (index > pvt_Used) throw std::out_of_range("Index out of range.");
+			if (index == pvt_Used)
+				return Append(value);
+			if (index > pvt_Used)
+				throw std::out_of_range("Index out of range.");
 
 			if (pvt_Used == pvt_Capacity)
 			{
@@ -699,11 +724,20 @@ namespace destiny
 
 		T Pop(destiny::Optional<size_t> index_optional = {})
 		{
-			if (pvt_Used == 0) throw std::out_of_range("Array is empty.");
+			if (pvt_Used == 0)
+				throw std::out_of_range("Array is empty.");
 
 			T value = ArrayDetail::Pop(pvt_Array, pvt_Used, index_optional);
 			pvt_Used--;
 			return value;
+		}
+
+		DynamicArray<T>& Reserve(size_t amount)
+		{
+			if (pvt_Capacity >= amount)
+				return *this;
+			Resize(amount);
+			return *this;
 		}
 
 		Array<T> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}) const

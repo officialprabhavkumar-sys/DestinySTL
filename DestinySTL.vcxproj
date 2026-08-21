@@ -172,32 +172,6 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="Array.h" />
-    <ClInclude Include="Atomic.h" />
-    <ClInclude Include="ChunkArray.h" />
-    <ClInclude Include="Memory.h" />
-    <ClInclude Include="Mutex.h" />
-    <ClInclude Include="Optional.h" />
-    <ClInclude Include="pch.h" />
-    <ClInclude Include="SharedDetail.h" />
-    <ClInclude Include="Slice.h" />
-    <ClInclude Include="String.h" />
-    <ClInclude Include="StringTests.h" />
-    <ClInclude Include="Timer.h" />
-    <ClInclude Include="Utilities.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="DestinySTL.cpp" />
-    <ClCompile Include="pch.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="String.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="String Documentation.txt" />
     <Text Include="Style.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -122,32 +122,31 @@ namespace destiny
 		{
 			return static_cast<remove_reference<T>&&>(value);
 		}
-
+		
 		template<typename T>
-		T Clamp(const T& min, const T& max, const T& value)
+		constexpr T Clamp(const T& min, const T& max, const T& value)
 		{
-			if (value > max) return max;
-			else if (value < min) return min;
-			else return value;
+			if (value > max)
+				return max;
+			else if (value < min)
+				return min;
+			else
+				return value;
 		}
 
 		template<typename T>
-		T TwoMin(const T& first, const T& second)
+		constexpr T TwoMin(const T& first, const T& second)
 		{
 			if (first <= second)
-			{
 				return first;
-			}
 			return second;
 		}
 
 		template<typename T>
-		T TwoMax(const T& first, const T& second)
+		constexpr T TwoMax(const T& first, const T& second)
 		{
 			if (first >= second)
-			{
 				return first;
-			}
 			return second;
 		}
 	}

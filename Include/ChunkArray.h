@@ -128,7 +128,8 @@ namespace destiny
 			for (size_t i = 0; i < pvt_SizeArray.GetLen(); i++)
 			{
 				counter += pvt_SizeArray[i];
-				if (counter > index) return ChunkInfo{ i, pvt_SizeArray[i], total_elements_before_chunk };
+				if (counter > index)
+					return ChunkInfo{ i, pvt_SizeArray[i], total_elements_before_chunk };
 				total_elements_before_chunk = counter;
 			}
 
@@ -156,9 +157,7 @@ namespace destiny
 			if (pvt_SizeArray[chunk_info.pub_ChunkIndex] == CHUNK_SIZE)
 			{
 				if (!(chunk_info.pub_ChunkIndex < (pvt_ChunkArray.GetUsed() - 1)) || pvt_SizeArray[chunk_info.pub_ChunkIndex + 1] == CHUNK_SIZE) // If no next chunk after the calculated chunk or the next chunk is full.
-				{
 					InsertNewChunk(chunk_info.pub_ChunkIndex + 1);
-				}
 
 				T* other_chunk = pvt_ChunkArray[chunk_info.pub_ChunkIndex + 1];
 				size_t other_chunk_used = pvt_SizeArray[chunk_info.pub_ChunkIndex + 1];
@@ -168,9 +167,7 @@ namespace destiny
 				memory::MakeSpaceAtIndex(chunk, local_index, CHUNK_SIZE - 1);
 			}
 			else
-			{
 				memory::MakeSpaceAtIndex(chunk, local_index, used);
-			}
 
 			return InsertionInfo{ chunk, local_index };
 		}
@@ -178,9 +175,7 @@ namespace destiny
 		inline void InsertNewChunk(size_t index)
 		{
 			if (index > pvt_ChunkArray.GetUsed())
-			{
 				throw std::out_of_range("Index out of range.");
-			}
 
 			T* chunk = memory::AllocateUninitialized<T>(CHUNK_SIZE);
 			pvt_ChunkArray.Insert(index, chunk);
@@ -189,7 +184,8 @@ namespace destiny
 
 		inline Optional<ChunkInfo> GetFirstNonFullChunk() const noexcept // returns the last chunk's info even if every single chunk is full, even the last one.
 		{
-			if (pvt_TotalUsed == 0) return {};
+			if (pvt_TotalUsed == 0)
+				return {};
 			size_t chunk_index = 0;
 			size_t chunk_used;
 			size_t total_elements_before_chunk = 0;
@@ -286,24 +282,28 @@ namespace destiny
 
 		inline const T& Get(size_t index) const
 		{
-			if (index >= pvt_TotalUsed) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
 			return pvt_ChunkArray[chunk_info.pub_ChunkIndex][index - chunk_info.pub_TotalElementsBeforeChunk];
 		}
 
 		inline T& Get(size_t index)
 		{
-			if (index >= pvt_TotalUsed) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
 			return pvt_ChunkArray[chunk_info.pub_ChunkIndex][index - chunk_info.pub_TotalElementsBeforeChunk];
 		}
 
 		inline ChunkArray<T, CHUNK_SIZE>& Append(const T& value) // May invalidate references, pointers and iterators.
 		{
-			if (pvt_TotalUsed == 0) InsertNewChunk(pvt_ChunkArray.GetUsed()); // If no chunks are present.
+			if (pvt_TotalUsed == 0)
+				InsertNewChunk(pvt_ChunkArray.GetUsed()); // If no chunks are present.
 			size_t chunk_used = pvt_SizeArray.Back();
 
-			if (chunk_used == CHUNK_SIZE) InsertNewChunk(pvt_ChunkArray.GetUsed());
+			if (chunk_used == CHUNK_SIZE)
+				InsertNewChunk(pvt_ChunkArray.GetUsed());
 			memory::CopyConstructAt<T>(pvt_ChunkArray.Back() + pvt_SizeArray.Back(), value);
 			pvt_SizeArray.Back()++;
 			pvt_TotalUsed++;
@@ -312,10 +312,12 @@ namespace destiny
 
 		inline ChunkArray<T, CHUNK_SIZE>& Append(utilities::remove_reference<T>&& value)  // May invalidate references, pointers and iterators.
 		{
-			if (pvt_TotalUsed == 0) InsertNewChunk(pvt_ChunkArray.GetUsed()); // If no chunks are present.
+			if (pvt_TotalUsed == 0)
+				InsertNewChunk(pvt_ChunkArray.GetUsed()); // If no chunks are present.
 			size_t chunk_used = pvt_SizeArray.Back();
 
-			if (chunk_used == CHUNK_SIZE) InsertNewChunk(pvt_ChunkArray.GetUsed());
+			if (chunk_used == CHUNK_SIZE)
+				InsertNewChunk(pvt_ChunkArray.GetUsed());
 			memory::MoveConstructAt<T>(pvt_ChunkArray.Back() + pvt_SizeArray.Back(), value);
 			pvt_SizeArray.Back()++;
 			pvt_TotalUsed++;
@@ -324,7 +326,8 @@ namespace destiny
 
 		ChunkArray<T, CHUNK_SIZE>& Remove(size_t index)  // May invalidate references, pointers and iterators.
 		{
-			if (index >= pvt_TotalUsed) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
 			size_t local_index = index - chunk_info.pub_TotalElementsBeforeChunk;
@@ -347,8 +350,10 @@ namespace destiny
 
 		inline ChunkArray<T, CHUNK_SIZE>& Insert(size_t index, T& value)  // May invalidate references, pointers and iterators.
 		{
-			if (index > pvt_TotalUsed) throw std::out_of_range("Index out of range.");
-			if (index == pvt_TotalUsed) return Append(value);
+			if (index > pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
+			if (index == pvt_TotalUsed)
+				return Append(value);
 
 			InsertionInfo insertion_info = PrepareChunkForInsertion(index);
 			memory::CopyConstructAt(insertion_info.pub_Chunk + insertion_info.pub_LocalInsertionIndex, value);
@@ -358,8 +363,10 @@ namespace destiny
 
 		inline ChunkArray<T, CHUNK_SIZE>& Insert(size_t index, utilities::remove_reference<T>&& value)  // May invalidate references, pointers and iterators.
 		{
-			if (index > pvt_TotalUsed) throw std::out_of_range("Index out of range.");
-			if (index == pvt_TotalUsed) return Append(value);
+			if (index > pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
+			if (index == pvt_TotalUsed)
+				return Append(value);
 
 			InsertionInfo insertion_info = PrepareChunkForInsertion(index);
 			memory::MoveConstructAt(insertion_info.pub_Chunk + insertion_info.pub_LocalInsertionIndex, value);
@@ -369,9 +376,11 @@ namespace destiny
 
 		inline T Pop(Optional<size_t> optional_index = {})
 		{
-			if (pvt_TotalUsed == 0) throw std::runtime_error("Chunk array empty.");
+			if (pvt_TotalUsed == 0)
+				throw std::runtime_error("Chunk array empty.");
 			size_t index = optional_index.ValueOr(pvt_TotalUsed - 1);
-			if (index >= pvt_TotalUsed) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
 
@@ -384,11 +393,13 @@ namespace destiny
 
 		ChunkArray<T, CHUNK_SIZE>& Defragment() noexcept
 		{
-			if (pvt_TotalUsed == 0) return *this;
+			if (pvt_TotalUsed == 0)
+				return *this;
 
 			ChunkInfo chunk_info = GetFirstNonFullChunk().Value(); // Is guarantted to have value when pvt_TotalUsed > 0.
 
-			if (chunk_info.pub_ChunkIndex == GetTotalChunkAmount()) return *this; // No defragmentation needed.
+			if (chunk_info.pub_ChunkIndex == GetTotalChunkAmount())
+				return *this; // No defragmentation needed.
 
 			size_t destination_chunk_index = chunk_info.pub_ChunkIndex;
 			size_t destination_index = chunk_info.pub_ChunkUsed;
@@ -445,7 +456,15 @@ namespace destiny
 			size_t wasted_space = allocated_space - pvt_TotalUsed;
 			double wasted_percentage = (static_cast<double>(wasted_space) / static_cast<double>(allocated_space)) * 100.0f;
 
-			if (wasted_percentage > waste_percentage) return Defragment();
+			if (wasted_percentage > waste_percentage)
+				return Defragment();
+			return *this;
+		}
+
+		inline ChunkArray<T, CHUNK_SIZE>& ReserveMetadataBuffers(size_t amount)
+		{
+			pvt_ChunkArray.Reserve(amount);
+			pvt_SizeArray.Reserve(amount);
 			return *this;
 		}
 
@@ -483,7 +502,8 @@ namespace destiny
 
 		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE> GetIteratorAt(size_t index) const // UB if index not present in array.
 		{
-			if (index >= pvt_TotalUsed) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
 			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], index - chunk_info.pub_TotalElementsBeforeChunk};
@@ -491,7 +511,8 @@ namespace destiny
 
 		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE> GetIteratorAfter(size_t index) const // UB if index not present in array.
 		{
-			if (index >= pvt_TotalUsed) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
 			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], (index - chunk_info.pub_TotalElementsBeforeChunk) + 1};
@@ -499,7 +520,8 @@ namespace destiny
 
 		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE> GetIteratorAt(size_t index) // UB if index not present in array.
 		{
-			if (index >= pvt_TotalUsed) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
 			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], index - chunk_info.pub_TotalElementsBeforeChunk};
@@ -507,7 +529,8 @@ namespace destiny
 
 		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE> GetIteratorAfter(size_t index) // UB if index not present in array.
 		{
-			if (index >= pvt_TotalUsed) throw std::out_of_range("Index out of range.");
+			if (index >= pvt_TotalUsed)
+				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
 			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], (index - chunk_info.pub_TotalElementsBeforeChunk) + 1};
@@ -573,14 +596,10 @@ namespace destiny
 					pvt_CurrentIndex = 0;
 					pvt_CurrentChunkSize = pvt_ChunkArray->GetChunkSizeFast(pvt_CurrentChunkIndex);
 					if (pvt_CurrentChunkSize > 0)
-					{
 						return *this;
-					}
 				}
 				else
-				{
 					return *this;
-				}
 			}
 		}
 	}
@@ -631,9 +650,7 @@ namespace destiny
 					}
 				}
 				else
-				{
 					return *this;
-				}
 			}
 		}
 

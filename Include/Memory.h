@@ -101,11 +101,11 @@ namespace destiny
 		}
 
 		template<typename T>
-		inline void RelocateRange(T* target, T* source, size_t no_of_objects)
+		inline void RelocateRange(T* target, T* source, size_t no_of_objects) // Ranges must not overlap.
 		{
 			if constexpr (std::is_trivially_copyable_v<T>)
 			{
-				std::memmove(target, source, sizeof(T) * no_of_objects);
+				std::memcpy(target, source, sizeof(T) * no_of_objects);
 			}
 			else
 			{
@@ -113,6 +113,36 @@ namespace destiny
 				{
 					MoveConstructAt(target + i, source[i]);
 					DestroyAt(source + i);
+				}
+			}
+		}
+
+		template<typename T>
+		inline void RelocateOverlappingRange(T* target, T* source, size_t no_of_objects) // target and source must refer into the same allocated array.
+		{
+			if (target == source)
+				return;
+			if constexpr (std::is_trivially_copyable_v<T>)
+			{
+				std::memmove(target, source, sizeof(T) * no_of_objects);
+			}
+			else
+			{
+				if (target < source) // if : buffer = [_, _, 0, 1, 2, 3, 4, _, _, _], target = buffer start, source = buffer start + 2, no_of_objects = 5.
+				{
+					for (size_t i = 0; i < no_of_objects; i++)
+					{
+						MoveConstructAt(target + i, source[i]);
+						DestroyAt<T>(source + i);
+					}
+					return;
+				}
+				//if : buffer = [0, 1, 2, 3, 4, _, _, _], target = buffer start + 1, source = buffer start, no_of_objects = 5.
+				for (size_t i = 0; i < no_of_objects; i++)
+				{
+					size_t to_move_index_offset = no_of_objects - (i + 1);
+					MoveConstructAt(target + to_move_index_offset, source[to_move_index_offset]);
+					DestroyAt<T>(source + to_move_index_offset);
 				}
 			}
 		}
@@ -129,7 +159,7 @@ namespace destiny
 			{
 				for (size_t i = 0; i < to_move; i++)
 				{
-					size_t to_move_index = ((buffer_used - 1) - i);
+					size_t to_move_index = (buffer_used - (i + 1));
 					memory::MoveConstructAt(buffer + (buffer_used - i), buffer[to_move_index]);
 					memory::DestroyAt<T>(buffer + to_move_index); // Safety in case of object being unsafe to use after moving.
 				}

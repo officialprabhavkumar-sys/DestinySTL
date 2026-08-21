@@ -19,7 +19,8 @@ namespace destiny
 	{
 		bool Equals(const char* first, size_t first_len, const char* second, size_t second_len) noexcept
 		{
-			if (first_len != second_len) return false;
+			if (first_len != second_len)
+				return false;
 
 			return memcmp(first, second, first_len) == 0;
 		}
@@ -28,9 +29,12 @@ namespace destiny
 		{
 			size_t min = utilities::TwoMin(first_len, second_len);
 			int compare_result = memcmp(first, second, min);
-			if (compare_result < 0) return true;
-			if (compare_result > 0) return false;
-			if (first_len < second_len) return true;
+			if (compare_result < 0)
+				return true;
+			if (compare_result > 0)
+				return false;
+			if (first_len < second_len)
+				return true;
 			return false;
 		}
 
@@ -38,9 +42,12 @@ namespace destiny
 		{
 			size_t min = utilities::TwoMin(first_len, second_len);
 			int compare_result = memcmp(first, second, min);
-			if (compare_result > 0) return true;
-			if (compare_result < 0) return false;
-			if (first_len > second_len) return true;
+			if (compare_result > 0)
+				return true;
+			if (compare_result < 0)
+				return false;
+			if (first_len > second_len)
+				return true;
 			return false;
 		}
 
@@ -48,9 +55,12 @@ namespace destiny
 		{
 			size_t min = utilities::TwoMin(first_len, second_len);
 			int compare_result = memcmp(first, second, min);
-			if (compare_result < 0) return true;
-			if (compare_result > 0) return false;
-			if (first_len <= second_len) return true;
+			if (compare_result < 0)
+				return true;
+			if (compare_result > 0)
+				return false;
+			if (first_len <= second_len)
+				return true;
 			return false;
 		}
 
@@ -58,9 +68,12 @@ namespace destiny
 		{
 			size_t min = utilities::TwoMin(first_len, second_len);
 			int compare_result = memcmp(first, second, min);
-			if (compare_result > 0) return true;
-			if (compare_result < 0) return false;
-			if (first_len >= second_len) return true;
+			if (compare_result > 0)
+				return true;
+			if (compare_result < 0)
+				return false;
+			if (first_len >= second_len)
+				return true;
 			return false;
 		}
 
@@ -83,7 +96,8 @@ namespace destiny
 		{
 			size_t string_len = FindStringLen(string);
 			char* new_string = new char[string_len + 1];
-			if (string_len != 0) memcpy(new_string, string, string_len);
+			if (string_len != 0)
+				memcpy(new_string, string, string_len);
 			new_string[string_len] = '\0';
 			return { new_string, string_len };
 		}
@@ -99,9 +113,7 @@ namespace destiny
 		const char* MakeCopyOf(const char* string)
 		{
 			if (string == nullptr)
-			{
 				return new char{ '\0' };
-			}
 
 			CopyResult copy_result = CopyAndGetLen(string);
 			return copy_result.pub_String;
@@ -120,15 +132,18 @@ namespace destiny
 
 		Optional<size_t> Find(const char* string, size_t string_len, const char* sequence, size_t sequence_len) noexcept
 		{
-			if (sequence_len > string_len || sequence_len == 0) return {};
+			if (sequence_len > string_len || sequence_len == 0)
+				return {};
 
 			size_t possible_search_length = ((string_len - sequence_len) + 1);
 
 			for (size_t i = 0; i < possible_search_length; i++)
 			{
-				if (string[i] != sequence[0]) continue;
+				if (string[i] != sequence[0])
+					continue;
 
-				if (memcmp(string + i, sequence, sequence_len) == 0) return i;
+				if (memcmp(string + i, sequence, sequence_len) == 0)
+					return i;
 			}
 
 			return {};
@@ -136,7 +151,8 @@ namespace destiny
 
 		Array<size_t> FindAll(const char* string, size_t string_len, const char* sequence, size_t sequence_len) noexcept
 		{
-			if (sequence_len > string_len || sequence_len == 0) return { 0 };
+			if (sequence_len > string_len || sequence_len == 0)
+				return { 0 };
 
 			size_t possible_search_length = ((string_len - sequence_len) + 1);
 
@@ -144,7 +160,8 @@ namespace destiny
 
 			for (size_t i = 0; i < possible_search_length; i++)
 			{
-				if (string[i] != sequence[0]) continue;
+				if (string[i] != sequence[0])
+					continue;
 
 				if (memcmp(string + i, sequence, sequence_len) == 0)
 				{
@@ -158,16 +175,19 @@ namespace destiny
 
 		Optional<size_t> ReverseFind(const char* string, size_t string_len, const char* sequence, size_t sequence_len) noexcept
 		{
-			if (sequence_len > string_len || sequence_len == 0) return {}; // Sequence : "World", sequence_len : 5;
+			if (sequence_len > string_len || sequence_len == 0)
+				return {}; // Sequence : "World", sequence_len : 5;
 
 			size_t last = string_len + 1; // String : "Hello World!", string_len : 12, last : 12 + 1 : 13;
 
 			for (size_t i = sequence_len; i < last; i++) // i = 5, i < 13, range : [5, 6, 7, 8, 9, 10, 11, 12];
 			{
 				size_t index = string_len - i; // 12 - 5 = 7; string[7] = 'o';
-				if (string[index] != sequence[0]) continue;
+				if (string[index] != sequence[0])
+					continue;
 
-				if (memcmp(string + (index), sequence, sequence_len) == 0) return index;
+				if (memcmp(string + (index), sequence, sequence_len) == 0)
+					return index;
 			}
 
 			return {};
@@ -175,7 +195,8 @@ namespace destiny
 		
 		Array<size_t> RFindAll(const char* string, size_t string_len, const char* sequence, size_t sequence_len) noexcept
 		{
-			if (sequence_len > string_len || sequence_len == 0) return { 0 };
+			if (sequence_len > string_len || sequence_len == 0)
+				return { 0 };
 
 			size_t last = string_len + 1;
 
@@ -184,7 +205,8 @@ namespace destiny
 			for (size_t i = sequence_len; i < last; i++)
 			{
 				size_t index = string_len - i;
-				if (string[index] != sequence[0]) continue;
+				if (string[index] != sequence[0])
+					continue;
 
 				if (memcmp(string + (index), sequence, sequence_len) == 0)
 				{
@@ -198,7 +220,8 @@ namespace destiny
 
 		size_t Count(const char* string, size_t string_len, const char* sequence, size_t sequence_len) noexcept
 		{
-			if (sequence_len > string_len || sequence_len == 0) return 0;
+			if (sequence_len > string_len || sequence_len == 0)
+				return 0;
 
 			size_t possible_search_length = ((string_len - sequence_len) + 1);
 
@@ -206,7 +229,8 @@ namespace destiny
 
 			for (size_t i = 0; i < possible_search_length; i++)
 			{
-				if (string[i] != sequence[0]) continue;
+				if (string[i] != sequence[0])
+					continue;
 
 				if (memcmp(string + i, sequence, sequence_len) == 0)
 				{
@@ -220,14 +244,16 @@ namespace destiny
 
 		bool StartsWith(const char* string, size_t string_len, const char* sequence, size_t sequence_len) noexcept
 		{
-			if (sequence_len > string_len || sequence_len == 0) return false;
+			if (sequence_len > string_len || sequence_len == 0)
+				return false;
 
 			return (memcmp(string, sequence, sequence_len) == 0);
 		}
 
 		bool EndsWith(const char* string, size_t string_len, const char* sequence, size_t sequence_len) noexcept
 		{
-			if (sequence_len > string_len || sequence_len == 0) return false;
+			if (sequence_len > string_len || sequence_len == 0)
+				return false;
 
 			return (memcmp(string + (string_len - sequence_len), sequence, sequence_len) == 0);
 		}
@@ -246,7 +272,8 @@ namespace destiny
 		{
 			ResolvedSlice resolved_slice = Slice(start_optional, stop_optional, step_optional).Normalize(static_cast<long long>(string_len));
 
-			if (resolved_slice.IsEmpty()) return SliceResult(new char{ '\0' }, 0);
+			if (resolved_slice.IsEmpty())
+				return SliceResult(new char{ '\0' }, 0);
 
 			long long new_string_len = resolved_slice.Length();
 
@@ -283,9 +310,11 @@ namespace destiny
 
 			start = start < 0 ? 0 : start;
 
-			if (start >= signed_string_len) return SliceViewResult(string, 0);
+			if (start >= signed_string_len)
+				return SliceViewResult(string, 0);
 
-			if (stop < start) return SliceViewResult(string, 0);
+			if (stop < start)
+				return SliceViewResult(string, 0);
 
 			stop = stop > signed_string_len ? signed_string_len : stop;
 
@@ -296,13 +325,15 @@ namespace destiny
 
 		SliceViewResult GetAccessAndStartForTrimmedView(const char* string, size_t string_len) noexcept
 		{
-			if (string_len == 0) return SliceViewResult(string, 0);
+			if (string_len == 0)
+				return SliceViewResult(string, 0);
 
 			size_t start_not_space = 0;
 			size_t end_not_space = string_len - 1;
 			while (string[start_not_space] == ' ') start_not_space++;
 
-			if (start_not_space == string_len) return SliceViewResult(string, 0);
+			if (start_not_space == string_len)
+				return SliceViewResult(string, 0);
 
 			while (string[end_not_space] == ' ') end_not_space--;
 			end_not_space++;
@@ -311,7 +342,8 @@ namespace destiny
 
 		SliceViewResult GetAccessAndStartForLTrimmedView(const char* string, size_t string_len) noexcept
 		{
-			if (string_len == 0) return SliceViewResult(string, 0);
+			if (string_len == 0)
+				return SliceViewResult(string, 0);
 
 			size_t start_not_space = 0;
 			while (string[start_not_space] == ' ') start_not_space++;
@@ -320,7 +352,8 @@ namespace destiny
 
 		SliceViewResult GetAccessAndStartForRTrimmedView(const char* string, size_t string_len) noexcept
 		{
-			if (string_len == 0) return SliceViewResult(string, 0);
+			if (string_len == 0)
+				return SliceViewResult(string, 0);
 
 			size_t end_not_space = string_len - 1;
 			while (string[end_not_space] == ' ') end_not_space--;
@@ -332,7 +365,8 @@ namespace destiny
 		{
 			Optional<size_t> result = Find(string, string_len, sequence, sequence_len);
 
-			if (!result.HasValue()) return SliceViewResult(string, 0);
+			if (!result.HasValue())
+				return SliceViewResult(string, 0);
 
 			size_t result_index = result.Value() + sequence_len;
 
@@ -343,7 +377,8 @@ namespace destiny
 		{
 			Optional<size_t> result = ReverseFind(string, string_len, sequence, sequence_len);
 
-			if (!result.HasValue()) return SliceViewResult(string, 0);
+			if (!result.HasValue())
+				return SliceViewResult(string, 0);
 
 			size_t result_index = result.Value() + sequence_len;
 
@@ -862,7 +897,8 @@ namespace destiny
 		memcpy(new_string, start, length);
 		new_string[length] = '\0';
 
-		if (release_string) ReleaseString();
+		if (release_string)
+			ReleaseString();
 		pvt_String = new_string;
 		pvt_StringLen = length;
 
@@ -930,9 +966,7 @@ namespace destiny
 	String& String::operator=(const String& other)
 	{
 		if (&other == this)
-		{
 			return *this;
-		}
 
 		return CopyAndSet(other.pvt_String, other.pvt_StringLen, true);
 	}
@@ -940,9 +974,7 @@ namespace destiny
 	String& String::operator=(String&& other) noexcept
 	{
 		if (&other == this)
-		{
 			return *this;
-		}
 
 		ReleaseString();
 
@@ -1168,10 +1200,12 @@ namespace destiny
 	String String::Replace(const StaticStringView& to_replace, const StaticStringView& with_replace)
 	{
 		// if string : "Hello World!", to_replace = "Hello", with_replace = "a";
-		if (to_replace.GetLen() == 0 || pvt_StringLen == 0) return *this;
+		if (to_replace.GetLen() == 0 || pvt_StringLen == 0)
+			return *this;
 
 		size_t count = Count(to_replace); // count of "Hello" = 1;
-		if (count == 0) return *this;
+		if (count == 0)
+			return *this;
 
 		size_t read_index = 0;
 		size_t write_index = 0;
@@ -1209,9 +1243,12 @@ namespace destiny
 
 	String String::Insert(size_t index, const StaticStringView& string_view)
 	{
-		if (index > pvt_StringLen) throw std::out_of_range("Index out of range.");
-		if (string_view.GetLen() == 0) return *this;
-		if (index == pvt_StringLen) return Append(string_view);
+		if (index > pvt_StringLen)
+			throw std::out_of_range("Index out of range.");
+		if (string_view.GetLen() == 0)
+			return *this;
+		if (index == pvt_StringLen)
+			return Append(string_view);
 
 		char* buffer = new char[pvt_StringLen + string_view.GetLen() + 1];
 		memcpy(buffer, pvt_String, index);
@@ -1232,8 +1269,10 @@ namespace destiny
 		size_t end_index = end_index_optional.ValueOr(GetLen());
 		end_index = end_index > GetLen() ? GetLen() : end_index;
 
-		if (start_index >= end_index) return *this;
-		if (start_index >= GetLen()) return *this;
+		if (start_index >= end_index)
+			return *this;
+		if (start_index >= GetLen())
+			return *this;
 
 		size_t new_length = (GetLen() - (end_index - start_index));
 
@@ -1386,7 +1425,8 @@ namespace destiny
 
 	void DynamicString::SetToTrimmedView(string_detail::SliceViewResult slice_view_result, char* buffer, size_t used)
 	{
-		if (slice_view_result.pub_AccessLimit == used) return;
+		if (slice_view_result.pub_AccessLimit == used)
+			return;
 		if (slice_view_result.pub_AccessLimit < 31 && (!IsLocal())) // SSO.
 		{
 			memcpy(SSO.pvt_SSOBuffer, slice_view_result.pub_Start, slice_view_result.pub_AccessLimit);
@@ -1485,7 +1525,8 @@ namespace destiny
 
 	DynamicString& DynamicString::operator=(const DynamicString& other)
 	{
-		if (&other == this) return *this;
+		if (&other == this)
+			return *this;
 
 		CopyAndSet(other.GetCString(), other.GetUsed(), other.GetCapacity());
 		return *this;
@@ -1493,7 +1534,8 @@ namespace destiny
 
 	DynamicString& DynamicString::operator=(DynamicString&& other) noexcept
 	{
-		if (&other == this) return *this;
+		if (&other == this)
+			return *this;
 
 		ReleaseString();
 
@@ -1602,7 +1644,8 @@ namespace destiny
 
 	void DynamicString::ShrinkToFit()
 	{
-		if (IsLocal()) return;
+		if (IsLocal())
+			return;
 		if (Heap.pvt_Used < 31)
 		{
 			char* string = Heap.pvt_Buffer;
@@ -1610,7 +1653,8 @@ namespace destiny
 			delete[] string;
 			return;
 		}
-		if (Heap.pvt_Used == Heap.pvt_Capacity) return;
+		if (Heap.pvt_Used == Heap.pvt_Capacity)
+			return;
 		HeapResize(Heap.pvt_Used);
 	}
 
@@ -1618,7 +1662,8 @@ namespace destiny
 	{
 		if (new_capacity < 31)
 		{
-			if (IsLocal()) return;
+			if (IsLocal())
+				return;
 			char* string = Heap.pvt_Buffer;
 			ToSSO(string, new_capacity);
 			delete[] string;
@@ -1630,7 +1675,8 @@ namespace destiny
 
 	DynamicString& DynamicString::Reserve(size_t amount)
 	{
-		if (amount <= GetCapacity()) return *this;
+		if (amount <= GetCapacity())
+			return *this;
 		Resize(amount);
 		return *this;
 	}
@@ -1689,7 +1735,8 @@ namespace destiny
 		if (to_replace.GetLen() == 0 || to_replace.GetLen() > used) return *this;
 
 		size_t count = Count(to_replace);
-		if (count == 0) return *this;
+		if (count == 0)
+			return *this;
 
 		size_t capacity = GetCapacity();
 
@@ -1809,8 +1856,10 @@ namespace destiny
 		char* buffer = GetString();
 		const char* read_buffer = buffer;
 
-		if (index > used) throw std::out_of_range("Index out of range.");
-		if (index == used) return Append(string_view);
+		if (index > used)
+			throw std::out_of_range("Index out of range.");
+		if (index == used)
+			return Append(string_view);
 
 		if (used + string_view.GetLen() > capacity)
 		{
@@ -1847,8 +1896,10 @@ namespace destiny
 		size_t end_index = end_index_optional.ValueOr(used);
 		end_index = end_index > used ? used : end_index;
 
-		if (start_index >= end_index) return *this;
-		if (start_index >= used) return *this;
+		if (start_index >= end_index)
+			return *this;
+		if (start_index >= used)
+			return *this;
 
 		char* buffer = GetString();
 
@@ -1874,19 +1925,22 @@ namespace destiny
 
 	const char* DynamicString::GetCString() const noexcept
 	{
-		if (IsLocal()) return SSO.pvt_SSOBuffer;
+		if (IsLocal())
+			return SSO.pvt_SSOBuffer;
 		return Heap.pvt_Buffer;
 	}
 
 	char* DynamicString::GetString() noexcept
 	{
-		if (IsLocal()) return SSO.pvt_SSOBuffer;
+		if (IsLocal())
+			return SSO.pvt_SSOBuffer;
 		return Heap.pvt_Buffer;
 	}
 
 	size_t DynamicString::GetUsed() const noexcept
 	{
-		if (IsLocal()) return SSO.pvt_Metadata;
+		if (IsLocal())
+			return SSO.pvt_Metadata;
 		return Heap.pvt_Used;
 	}
 
@@ -1897,7 +1951,8 @@ namespace destiny
 
 	size_t DynamicString::GetCapacity() const noexcept
 	{
-		if (IsLocal()) return 30;
+		if (IsLocal())
+			return 30;
 		return Heap.pvt_Capacity;
 	}
 
