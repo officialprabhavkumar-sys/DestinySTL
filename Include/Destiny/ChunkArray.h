@@ -391,57 +391,71 @@ namespace destiny
 			return value;
 		}
 
-		ChunkArray<T, CHUNK_SIZE>& Defragment() noexcept
+		ChunkArray<T, CHUNK_SIZE>& Defragment() noexcept // In progress.
 		{
 			if (pvt_TotalUsed == 0)
 				return *this;
 
-			ChunkInfo chunk_info = GetFirstNonFullChunk().Value(); // Is guarantted to have value when pvt_TotalUsed > 0.
+			ChunkInfo chunk_info = GetFirstNonFullChunk().Value(); // Is guaranteed to have value when pvt_TotalUsed > 0.
 
-			if (chunk_info.pub_ChunkIndex == GetTotalChunkAmount())
-				return *this; // No defragmentation needed.
+			if (chunk_info.pub_ChunkIndex == GetTotalChunkAmount() - 1) // No defragmentation needed.
+				return *this;
 
 			size_t destination_chunk_index = chunk_info.pub_ChunkIndex;
-			size_t destination_index = chunk_info.pub_ChunkUsed;
+			size_t destination_chunk_used = chunk_info.pub_ChunkUsed;
 
 			size_t target_chunk_index = chunk_info.pub_ChunkIndex + 1;
-			size_t target_index = 0;
+			size_t target_chunk_used = pvt_SizeArray[target_chunk_index];
+			size_t target_chunk_moved = 0; // Number of elements from the chunk that have already been moved.
 
 			// Defragmentation.
 
-			for (size_t i = 0; i < pvt_TotalUsed; i++)
+			for (size_t packed_elements = chunk_info.pub_TotalElementsBeforeChunk + chunk_info.pub_ChunkUsed; packed_elements < pvt_TotalUsed;)
 			{
-				size_t target_chunk_used = GetChunkSizeFast(target_chunk_index);
-
-				if (target_chunk_used == 0) // If chunk to move elements from is empty, move to next chunk.
+				if (target_chunk_used == 0) // If target chunk (to move from) is already empty, move to next chunk and run loop again.
 				{
 					target_chunk_index++;
-					target_index = 0;
-					continue;
+					target_chunk_used = pvt_SizeArray[target_chunk_index];
+					target_chunk_moved = 0;
 				}
+				
+				size_t to_move = target_chunk_used - target_chunk_moved;
+				size_t can_move = CHUNK_SIZE - destination_chunk_used;
+				size_t final_number_to_move = utilities::TwoMin(can_move, to_move);
 
-				T* destination_chunk = GetChunkFast(destination_chunk_index);
-				T* target_chunk = GetChunkFast(target_chunk_index);
+				if (destination_chunk_index != target_chunk_index)
+					memory::RelocateRange(pvt_ChunkArray[destination_chunk_index] + destination_chunk_used, pvt_ChunkArray[target_chunk_index] + target_chunk_moved, final_number_to_move);
+				else
+					memory::RelocateOverlappingRange(pvt_ChunkArray[destination_chunk_index] + destination_chunk_used, pvt_ChunkArray[target_chunk_index] + target_chunk_moved, final_number_to_move);
 
-				size_t to_move = CHUNK_SIZE - (destination_index);
-				memory::RelocateRange(destination_chunk, target_chunk, to_move);
-				i += (to_move - 1);
-				destination_index += to_move;
-				target_index += to_move;
-				pvt_SizeArray[target_chunk_index] -= to_move;
+				target_chunk_moved += final_number_to_move;
+				destination_chunk_used += final_number_to_move;
+				packed_elements += final_number_to_move;
 
-				if (destination_index == CHUNK_SIZE) // If destination chunk is full.
+				pvt_SizeArray[destination_chunk_index] += final_number_to_move;
+				pvt_SizeArray[target_chunk_index] -= final_number_to_move;
+
+				if (target_chunk_moved == target_chunk_used) // If target chunk (to move) is fully moved.
+				{
+					target_chunk_index++;
+					if (target_chunk_index < pvt_ChunkArray.GetUsed())
+						target_chunk_used = pvt_SizeArray[target_chunk_index];
+					target_chunk_moved = 0;
+				}
+				
+				if (destination_chunk_used == CHUNK_SIZE) // If destination chunk (to move to) is fully filled.
 				{
 					destination_chunk_index++;
-					destination_index = 0;
+					if (destination_chunk_index < pvt_SizeArray.GetUsed())
+						destination_chunk_used = pvt_SizeArray[destination_chunk_index];
 				}
 			}
 
-			// Cleanup removes all the trailing empty chunks.
+			// Cleanup.
 
-			size_t chunks_to_remove = target_chunk_index - destination_chunk_index;
+			size_t chunks_in_use = destination_chunk_used == 0 ? destination_chunk_index : destination_chunk_index + 1;
 
-			for (size_t i = 0; i < chunks_to_remove; i++)
+			for (; pvt_ChunkArray.GetUsed() != chunks_in_use;)
 			{
 				memory::DeallocateRaw(pvt_ChunkArray.Pop());
 				pvt_SizeArray.Pop();

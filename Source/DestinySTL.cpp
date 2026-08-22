@@ -562,6 +562,33 @@ int main()
 	{
 		size_t total_microseconds = 0;
 
+		destiny::ChunkArray<size_t, 256> array{};
+
+		for (size_t x = 0; x < 10'000'000; x++)
+		{
+			array.Append(x);
+			sink += x;
+		}
+
+		destiny::Timer timer{};
+		for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
+		{
+			timer.Start();
+
+			for (size_t x = 0; x < 1'000'000; x++)
+			{
+				sink += array[x];
+			}
+
+			timer.Stop();
+			total_microseconds += timer.GetMicroSeconds();
+		}
+		std::cout << "average time taken : " << total_microseconds / TOTAL_TEST_NUM << "us" << "\n";
+	}
+
+	{
+		size_t total_microseconds = 0;
+
 		destiny::Timer timer{};
 		for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
 		{

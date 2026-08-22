@@ -35,4 +35,7 @@
     <ClCompile Include="Source\pch.cpp" />
     <ClCompile Include="Source\String.cpp" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" />
+  </ItemGroup>
 </Project>
