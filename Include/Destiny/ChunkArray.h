@@ -4,13 +4,14 @@
 #include "Destiny/Utilities.h"
 #include "Destiny/Optional.h"
 #include "Destiny/Array.h"
+#include "Destiny/Allocator.h"
 
 #include <stdexcept>
 #include <cstdint>
 
 namespace destiny
 {
-	template<typename T, size_t CHUNK_SIZE>
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator = DefaultAllocator>
 	requires (CHUNK_SIZE > 0)
 	class ChunkArray;
 
@@ -19,16 +20,16 @@ namespace destiny
 		template<size_t CHUNK_SIZE>
 		using CHUNK_SIZE_TYPE = destiny::utilities::conditional<(CHUNK_SIZE <= UINT8_MAX), uint8_t, destiny::utilities::conditional<(CHUNK_SIZE <= UINT16_MAX), uint16_t, destiny::utilities::conditional<(CHUNK_SIZE <= UINT32_MAX), uint32_t, size_t>>>;
 
-		template<typename T, size_t CHUNK_SIZE>
+		template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
 		class ConstChunkArrayIterator
 		{
-			const ChunkArray<T, CHUNK_SIZE>* pvt_ChunkArray;
+			const ChunkArray<T, CHUNK_SIZE, Allocator>* pvt_ChunkArray;
 			size_t pvt_CurrentChunkIndex;
 			size_t pvt_CurrentChunkSize;
 			size_t pvt_CurrentIndex;
 
 		public:
-			ConstChunkArrayIterator(const ChunkArray<T, CHUNK_SIZE>* chunk_array, size_t current_chunk_index, size_t current_chunk_size, size_t current_index)
+			ConstChunkArrayIterator(const ChunkArray<T, CHUNK_SIZE, Allocator>* chunk_array, size_t current_chunk_index, size_t current_chunk_size, size_t current_index)
 				: pvt_ChunkArray(chunk_array), pvt_CurrentChunkIndex(current_chunk_index), pvt_CurrentChunkSize(current_chunk_size), pvt_CurrentIndex(current_index)
 			{}
 
@@ -60,16 +61,16 @@ namespace destiny
 			}
 		};
 
-		template<typename T, size_t CHUNK_SIZE>
+		template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
 		class ChunkArrayIterator
 		{
-			ChunkArray<T, CHUNK_SIZE>* pvt_ChunkArray;
+			ChunkArray<T, CHUNK_SIZE, Allocator>* pvt_ChunkArray;
 			size_t pvt_CurrentChunkIndex;
 			size_t pvt_CurrentChunkSize;
 			size_t pvt_CurrentIndex;
 
 		public:
-			ChunkArrayIterator(ChunkArray<T, CHUNK_SIZE>* chunk_array, size_t current_chunk_index, size_t current_chunk_size, size_t current_index)
+			ChunkArrayIterator(ChunkArray<T, CHUNK_SIZE, Allocator>* chunk_array, size_t current_chunk_index, size_t current_chunk_size, size_t current_index)
 				: pvt_ChunkArray(chunk_array), pvt_CurrentChunkIndex(current_chunk_index), pvt_CurrentChunkSize(current_chunk_size), pvt_CurrentIndex(current_index)
 			{}
 
@@ -102,10 +103,15 @@ namespace destiny
 		};
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
 	requires (CHUNK_SIZE > 0)
 	class ChunkArray
 	{
+		union
+		{
+			[[no_unique_address]] Allocator pvt_Allocator;
+		};
+
 		DynamicArray<T*> pvt_ChunkArray;
 		DynamicArray<chunk_array_detail::CHUNK_SIZE_TYPE<CHUNK_SIZE>> pvt_SizeArray;
 		size_t pvt_TotalUsed; // Fast safe indexing.
@@ -161,10 +167,10 @@ namespace destiny
 
 				T* other_chunk = pvt_ChunkArray[chunk_info.pub_ChunkIndex + 1];
 				size_t other_chunk_used = pvt_SizeArray[chunk_info.pub_ChunkIndex + 1];
-				memory::MakeSpaceAtIndex(other_chunk, 0, other_chunk_used);
-				memory::MoveConstructAt(other_chunk, chunk[CHUNK_SIZE - 1]);
-				memory::DestroyAt(chunk + (CHUNK_SIZE - 1));
-				memory::MakeSpaceAtIndex(chunk, local_index, CHUNK_SIZE - 1);
+				memory::MakeSpaceAtIndex<T>(other_chunk, 0, other_chunk_used);
+				memory::MoveConstructAt<T>(other_chunk, chunk[CHUNK_SIZE - 1]);
+				memory::DestroyAt<T>(chunk + (CHUNK_SIZE - 1));
+				memory::MakeSpaceAtIndex<T>(chunk, local_index, CHUNK_SIZE - 1);
 			}
 			else
 				memory::MakeSpaceAtIndex(chunk, local_index, used);
@@ -177,7 +183,7 @@ namespace destiny
 			if (index > pvt_ChunkArray.GetUsed())
 				throw std::out_of_range("Index out of range.");
 
-			T* chunk = memory::AllocateUninitialized<T>(CHUNK_SIZE);
+			T* chunk = static_cast<T*>(pvt_Allocator.Allocate(sizeof(T) * CHUNK_SIZE));
 			pvt_ChunkArray.Insert(index, chunk);
 			pvt_SizeArray.Insert(index, 0);
 		}
@@ -213,7 +219,8 @@ namespace destiny
 
 			if (used == 1) // Deletes the whole chunk.
 			{
-				memory::DestroyAndDeallocate(chunk, 1);
+				memory::DestroyAt<T>(chunk);
+				pvt_Allocator.Deallocate(chunk);
 				pvt_ChunkArray.Remove(chunk_info.pub_ChunkIndex);
 				pvt_SizeArray.Remove(chunk_info.pub_ChunkIndex);
 				pvt_TotalUsed--;
@@ -226,7 +233,7 @@ namespace destiny
 		}
 
 	public:
-		ChunkArray()
+		ChunkArray(Allocator allocator = {})
 			: pvt_ChunkArray(DynamicArray<T*>{}), pvt_SizeArray(DynamicArray<chunk_array_detail::CHUNK_SIZE_TYPE<CHUNK_SIZE>>{}), pvt_TotalUsed(0)
 		{}
 
@@ -236,7 +243,8 @@ namespace destiny
 			{
 				T* chunk = pvt_ChunkArray.Pop();
 				size_t used = pvt_SizeArray.Pop();
-				memory::DestroyAndDeallocate<T>(chunk, used);
+				memory::DestroyRange<T>(chunk, chunk + used);
+				pvt_Allocator.Deallocate(chunk);
 			}
 		}
 
@@ -336,7 +344,8 @@ namespace destiny
 			
 			if (used == 1) // Deletes the whole chunk.
 			{
-				memory::DestroyAndDeallocate(chunk, 1);
+				memory::DestroyAt<T>(chunk);
+				pvt_Allocator.Deallocate(chunk);
 				pvt_ChunkArray.Remove(chunk_info.pub_ChunkIndex);
 				pvt_SizeArray.Remove(chunk_info.pub_ChunkIndex);
 				pvt_TotalUsed--;
@@ -457,7 +466,7 @@ namespace destiny
 
 			for (; pvt_ChunkArray.GetUsed() != chunks_in_use;)
 			{
-				memory::DeallocateRaw(pvt_ChunkArray.Pop());
+				pvt_Allocator.Deallocate(pvt_ChunkArray.Pop());
 				pvt_SizeArray.Pop();
 			}
 
@@ -514,65 +523,66 @@ namespace destiny
 			return pvt_ChunkArray.GetUsed();
 		}
 
-		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE> GetIteratorAt(size_t index) const // UB if index not present in array.
+		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator> GetIteratorAt(size_t index) const // UB if index not present in array.
 		{
 			if (index >= pvt_TotalUsed)
 				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
-			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], index - chunk_info.pub_TotalElementsBeforeChunk};
+			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], index - chunk_info.pub_TotalElementsBeforeChunk};
 		}
 
-		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE> GetIteratorAfter(size_t index) const // UB if index not present in array.
+		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator> GetIteratorAfter(size_t index) const // UB if index not present in array.
 		{
 			if (index >= pvt_TotalUsed)
 				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
-			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], (index - chunk_info.pub_TotalElementsBeforeChunk) + 1};
+			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], (index - chunk_info.pub_TotalElementsBeforeChunk) + 1};
 		}
 
-		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE> GetIteratorAt(size_t index) // UB if index not present in array.
+		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator> GetIteratorAt(size_t index) // UB if index not present in array.
 		{
 			if (index >= pvt_TotalUsed)
 				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
-			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], index - chunk_info.pub_TotalElementsBeforeChunk};
+			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], index - chunk_info.pub_TotalElementsBeforeChunk};
 		}
 
-		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE> GetIteratorAfter(size_t index) // UB if index not present in array.
+		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator> GetIteratorAfter(size_t index) // UB if index not present in array.
 		{
 			if (index >= pvt_TotalUsed)
 				throw std::out_of_range("Index out of range.");
 
 			ChunkInfo chunk_info = GetChunkIndexContainingIndex(index).Value();
-			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], (index - chunk_info.pub_TotalElementsBeforeChunk) + 1};
+			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>{this, chunk_info.pub_ChunkIndex, pvt_SizeArray[chunk_info.pub_ChunkIndex], (index - chunk_info.pub_TotalElementsBeforeChunk) + 1};
 		}
 
-		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE> begin() const noexcept
+		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator> begin() const noexcept
 		{
-			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>{this, 0, pvt_ChunkArray.GetUsed() > 0 ? pvt_SizeArray[0] : 0, 0};
+			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>{this, static_cast<size_t>(0), pvt_ChunkArray.GetUsed() > 0 ? pvt_SizeArray[0] : static_cast<size_t>(0), static_cast<size_t>(0)};
 		}
 
-		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE> end() const noexcept
+		inline chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator> end() const noexcept
 		{
-			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>{this, pvt_ChunkArray.GetUsed() > 0 ? pvt_ChunkArray.GetUsed() - 1 : 0, pvt_SizeArray.GetUsed() > 0 ? pvt_SizeArray.Back() : 0, pvt_SizeArray.Back()};
+			return chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>{this, pvt_ChunkArray.GetUsed() > 0 ? pvt_ChunkArray.GetUsed() - 1 : static_cast<size_t>(0), pvt_SizeArray.GetUsed() > 0 ? pvt_SizeArray.Back() : static_cast<size_t>(0), pvt_SizeArray.Back()};
 		}
 
-		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE> begin() noexcept
+		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator> begin() noexcept
 		{
-			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>{this, 0, pvt_ChunkArray.GetUsed() > 0 ? pvt_SizeArray[0] : 0, 0};
+			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>{this, static_cast<size_t>(0), pvt_ChunkArray.GetUsed() > 0 ? pvt_SizeArray[0] : static_cast<size_t>(0), static_cast<size_t>(0)};
 		}
 
-		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE> end() noexcept
+		inline chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator> end() noexcept
 		{
-			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>{this, pvt_ChunkArray.GetUsed() > 0 ? pvt_ChunkArray.GetUsed() - 1 : 0, pvt_SizeArray.GetUsed() > 0 ? pvt_SizeArray.Back() : 0, pvt_SizeArray.Back()};
+			return chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>{this, pvt_ChunkArray.GetUsed() > 0 ? pvt_ChunkArray.GetUsed() - 1 : static_cast<size_t>(0), pvt_SizeArray.GetUsed() > 0 ? pvt_SizeArray.Back() : static_cast<size_t>(0), pvt_SizeArray.Back()};
 		}
 
 		size_t GetTotalMemoryUsed() const noexcept
 		{
 			size_t memory_used = 0;
+			memory_used += sizeof(pvt_Allocator);
 			memory_used += pvt_ChunkArray.GetTotalMemoryUsed();
 			memory_used += pvt_SizeArray.GetTotalMemoryUsed();
 			memory_used += sizeof(T) * CHUNK_SIZE * pvt_ChunkArray.GetUsed();
@@ -583,20 +593,20 @@ namespace destiny
 
 	// ConstChunkArrayIterator Implementation.
 
-	template<typename T, size_t CHUNK_SIZE>
-	const T& chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>::operator*() const noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	const T& chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator*() const noexcept
 	{
 		return pvt_ChunkArray->GetChunkFast(pvt_CurrentChunkIndex)[pvt_CurrentIndex];
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	const T* chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>::operator->() const noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	const T* chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator->() const noexcept
 	{
 		return pvt_ChunkArray->GetChunkFast(pvt_CurrentChunkIndex) + pvt_CurrentIndex;
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>& chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>::operator++() noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>& chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator++() noexcept
 	{
 		pvt_CurrentIndex++;
 
@@ -618,34 +628,34 @@ namespace destiny
 		}
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	bool chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>::operator==(const ConstChunkArrayIterator& other) const noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	bool chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator==(const ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>& other) const noexcept
 	{
 		return (pvt_CurrentChunkIndex == other.pvt_CurrentChunkIndex && pvt_CurrentIndex == other.pvt_CurrentIndex && pvt_ChunkArray == other.pvt_ChunkArray);
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	bool chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>::operator!=(const ConstChunkArrayIterator& other) const noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	bool chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator!=(const ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>& other) const noexcept
 	{
 		return (pvt_CurrentChunkIndex != other.pvt_CurrentChunkIndex || pvt_CurrentIndex != other.pvt_CurrentIndex || pvt_ChunkArray != other.pvt_ChunkArray);
 	}
 
 	// ChunkArrayIterator Implementation.
 
-	template<typename T, size_t CHUNK_SIZE>
-	T& chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>::operator*() noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	T& chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator*() noexcept
 	{
 		return pvt_ChunkArray->GetChunkFast(pvt_CurrentChunkIndex)[pvt_CurrentIndex];
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	T* chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>::operator->() noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	T* chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator->() noexcept
 	{
 		return pvt_ChunkArray->GetChunkFast(pvt_CurrentChunkIndex) + pvt_CurrentIndex;
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>& chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>::operator++() noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>& chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator++() noexcept
 	{
 		pvt_CurrentIndex++;
 
@@ -671,22 +681,22 @@ namespace destiny
 		return *this;
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	bool chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>::operator==(const ChunkArrayIterator& other) const noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	bool chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator==(const ChunkArrayIterator<T, CHUNK_SIZE, Allocator>& other) const noexcept
 	{
 		return (pvt_CurrentChunkIndex == other.pvt_CurrentChunkIndex && pvt_CurrentIndex == other.pvt_CurrentIndex && pvt_ChunkArray == other.pvt_ChunkArray);
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	bool chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>::operator!=(const ChunkArrayIterator& other) const noexcept
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	bool chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>::operator!=(const ChunkArrayIterator<T, CHUNK_SIZE, Allocator>& other) const noexcept
 	{
 		return (pvt_CurrentChunkIndex != other.pvt_CurrentChunkIndex || pvt_CurrentIndex != other.pvt_CurrentIndex || pvt_ChunkArray != other.pvt_ChunkArray);
 	}
 
 	// Print Implementations.
 
-	template<typename T, size_t CHUNK_SIZE>
-	inline void Print(const destiny::ChunkArray<T, CHUNK_SIZE>& chunk_array)
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	inline void Print(const destiny::ChunkArray<T, CHUNK_SIZE, Allocator>& chunk_array)
 	{
 		std::cout << '[';
 		for (auto value : chunk_array)
@@ -696,14 +706,14 @@ namespace destiny
 		std::cout << "]\n";
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	inline void Print(const destiny::chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE>& iterator)
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	inline void Print(const destiny::chunk_array_detail::ConstChunkArrayIterator<T, CHUNK_SIZE, Allocator>& iterator)
 	{
 		std::cout << "Current chunk index :" << iterator.GetCurrentChunkIndex() << ", " << "Current chunk size :" << static_cast<uint16_t>(iterator.GetCurrentChunkSize()) << ", " << "Current Index :" << iterator.GetCurrentIndex() << '\n';
 	}
 
-	template<typename T, size_t CHUNK_SIZE>
-	inline void Print(const destiny::chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE>& iterator)
+	template<typename T, size_t CHUNK_SIZE, destiny::Allocator Allocator>
+	inline void Print(const destiny::chunk_array_detail::ChunkArrayIterator<T, CHUNK_SIZE, Allocator>& iterator)
 	{
 		std::cout << "Current chunk index :" << iterator.GetCurrentChunkIndex() << ", " << "Current chunk size :" << static_cast<uint16_t>(iterator.GetCurrentChunkSize()) << ", " << "Current Index :" << iterator.GetCurrentIndex() << '\n';
 	}

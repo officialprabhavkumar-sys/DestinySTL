@@ -3,6 +3,7 @@
 #include "Destiny/Memory.h"
 #include "Destiny/SharedDetail.h"
 #include "Destiny/Slice.h"
+#include "Destiny/Allocator.h"
 
 #include <stdexcept>
 #include <iostream>
@@ -15,10 +16,10 @@ namespace destiny
 	template<typename T>
 	class ArrayView;
 
-	template<typename T>
+	template<typename T, destiny::Allocator Allocator = DefaultAllocator>
 	class Array;
 
-	template<typename T>
+	template<typename T, destiny::Allocator Allocator = DefaultAllocator>
 	class DynamicArray;
 
 	namespace ArrayDetail
@@ -35,15 +36,15 @@ namespace destiny
 			{}
 		};
 
-		template<typename T>
-		[[nodiscard]] inline SliceResult<T> GetSlice(destiny::ResolvedSlice slice, T* source, destiny::Optional<size_t> additional_capacity_optional = {})
+		template<typename T, destiny::Allocator Allocator = DefaultAllocator>
+		[[nodiscard]] inline SliceResult<T> GetSlice(destiny::ResolvedSlice slice, T* source, destiny::Optional<size_t> additional_capacity_optional = {}, Allocator allocator = {})
 		{
 			size_t slice_len = slice.Length();
 			size_t new_string_len = slice_len + additional_capacity_optional.ValueOr(0);
-			T* new_array = memory::AllocateUninitialized<T>(new_string_len);
+			T* new_array = static_cast<T*>(allocator.Allocate(sizeof(T) * new_string_len));
 			for (size_t i = 0; i < slice_len; i++)
 			{
-				memory::CopyConstructAt(new_array + i, source[slice.pub_Start + (slice.pub_Step * i)]);
+				memory::CopyConstructAt<T>(new_array + i, source[slice.pub_Start + (slice.pub_Step * i)]);
 			}
 
 			return SliceResult<T>(new_array, slice_len, new_string_len);
@@ -52,15 +53,15 @@ namespace destiny
 		template<typename T>
 		void Insert(T* buffer, size_t index, const T& to_insert, size_t buffer_used)
 		{
-			memory::MakeSpaceAtIndex(buffer, index, buffer_used);
-			memory::CopyConstructAt(buffer + index, to_insert);
+			memory::MakeSpaceAtIndex<T>(buffer, index, buffer_used);
+			memory::CopyConstructAt<T>(buffer + index, to_insert);
 		}
 
 		template<typename T>
 		void Insert(T* buffer, size_t index, utilities::remove_reference<T>&& to_insert, size_t buffer_used)
 		{
-			memory::MakeSpaceAtIndex(buffer, index, buffer_used);
-			memory::MoveConstructAt(buffer + index, to_insert);
+			memory::MakeSpaceAtIndex<T>(buffer, index, buffer_used);
+			memory::MoveConstructAt<T>(buffer + index, to_insert);
 		}
 
 		template<typename T>
@@ -72,7 +73,7 @@ namespace destiny
 
 			T value(utilities::AsRValue(buffer[index])); // Moving the value.
 
-			memory::DestroyAndPack(buffer, index, buffer_used);
+			memory::DestroyAndPack<T>(buffer, index, buffer_used);
 
 			return value;
 		}
@@ -94,8 +95,12 @@ namespace destiny
 		{}
 
 		StaticArrayView(const ArrayView<T>& array_view) noexcept;
-		StaticArrayView(const Array<T>& array) noexcept;
-		StaticArrayView(const DynamicArray<T>& array) noexcept;
+
+		template<destiny::Allocator Allocator>
+		StaticArrayView(const Array<T, Allocator>& array) noexcept;
+
+		template<destiny::Allocator Allocator>
+		StaticArrayView(const DynamicArray<T, Allocator>& array) noexcept;
 
 		StaticArrayView<T>& operator=(const StaticArrayView<T>& other) noexcept
 		{
@@ -124,7 +129,10 @@ namespace destiny
 			return pvt_Length;
 		}
 
-		Array<T> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}) const;
+		template<destiny::Allocator Allocator = DefaultAllocator>
+		Array<T, Allocator> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}, Allocator allocator = {}) const;
+		template<destiny::Allocator Allocator = DefaultAllocator>
+		DynamicArray<T, Allocator> GetDynamicSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}, Allocator allocator = {}) const;
 	};
 
 	template<typename T>
@@ -142,8 +150,11 @@ namespace destiny
 			: pvt_Start(other.pvt_Start), pvt_Length(other.pvt_Length)
 		{}
 
-		ArrayView(const Array<T>& array) noexcept;
-		ArrayView(const DynamicArray<T>& array) noexcept;
+		template<destiny::Allocator Allocator>
+		ArrayView(const Array<T, Allocator>& array) noexcept;
+
+		template<destiny::Allocator Allocator>
+		ArrayView(const DynamicArray<T, Allocator>& array) noexcept;
 
 		ArrayView<T>& operator=(const StaticArrayView<T>& array_view) noexcept
 		{
@@ -187,24 +198,33 @@ namespace destiny
 			return pvt_Length;
 		}
 
-		Array<T> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}) const;
+		template<destiny::Allocator Allocator = DefaultAllocator>
+		Array<T, Allocator> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}, Allocator allocator = {}) const;
+		template<destiny::Allocator Allocator = DefaultAllocator>
+		DynamicArray<T, Allocator> GetDynamicSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}, Allocator allocator = {}) const;
 	};
 
-	template<typename T>
+	template<typename T, destiny::Allocator Allocator>
 	class Array
 	{
+		union
+		{
+			[[no_unique_address]] Allocator pvt_Allocator;
+		};
+
 		T* pvt_Array;
 		size_t pvt_Used;
 		size_t pvt_Capacity;
 
-		friend class destiny::DynamicArray<T>;
+		friend class destiny::DynamicArray<T, Allocator>;
 
 		void ReleaseArray()
 		{
-			memory::DestroyAndDeallocate<T>(pvt_Array, pvt_Used);
+			memory::DestroyRange<T>(pvt_Array, pvt_Array + pvt_Used);
+			pvt_Allocator.Deallocate(pvt_Array);
 		}
 
-		Array<T>& ClearAndCopy(const T* source, size_t to_copy)
+		Array<T, Allocator>& ClearAndCopy(const T* source, size_t to_copy)
 		{
 			if (pvt_Capacity < to_copy)
 				throw std::out_of_range("Source exceeds target's capacity.");
@@ -217,54 +237,77 @@ namespace destiny
 		}
 
 	public:
-		Array(size_t size)
-			: pvt_Array(memory::AllocateUninitialized<T>(size)), pvt_Capacity(size), pvt_Used(0)
+		Array(size_t size, Allocator allocator = {})
+			: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T) * size))), pvt_Capacity(size), pvt_Used(0)
 		{}
 
-		Array(T* array, size_t used, size_t capacity) // Takes ownership of the buffer.
+		Array(T* array, size_t used, size_t capacity, Allocator allocator = {}) // Takes ownership of the buffer.
 		{
 			if (capacity < used)
 				throw std::invalid_argument("Capacity cannot be less than used.");
+			pvt_Allocator = allocator;
 			pvt_Array = array;
 			pvt_Used = used;
 			pvt_Capacity = capacity;
 		}
 
-		Array(const Array<T>& other)
-			: pvt_Array(memory::AllocateUninitialized<T>(other.pvt_Capacity))
+		Array(const Array<T, Allocator>& other)
+			: pvt_Allocator(other.pvt_Allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T) * other.pvt_Capacity)))
 		{
-			memory::CopyConstructRange(pvt_Array, other.pvt_Array, other.pvt_Used);
+			memory::CopyConstructRange<T>(pvt_Array, other.pvt_Array, other.pvt_Used);
 			pvt_Used = other.pvt_Used;
 			pvt_Capacity = other.pvt_Capacity;
 		}
 
-		Array(Array<T>&& other) noexcept
-			: pvt_Array(other.pvt_Array), pvt_Capacity(other.pvt_Capacity), pvt_Used(other.pvt_Used)
+		Array(const Array<T, Allocator>& other, Allocator allocator)
+			: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T)* other.pvt_Capacity)))
+		{
+			memory::CopyConstructRange<T>(pvt_Array, other.pvt_Array, other.pvt_Used);
+			pvt_Used = other.pvt_Used;
+			pvt_Capacity = other.pvt_Capacity;
+		}
+
+		template<typename OtherAllocator>
+		Array(const Array<T, OtherAllocator>& other, Allocator allocator = {})
+			: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T) * other.pvt_Capacity)))
+		{
+			memory::CopyConstructRange<T>(pvt_Array, other.pvt_Array, other.pvt_Used);
+			pvt_Used = other.pvt_Used;
+			pvt_Capacity = other.pvt_Capacity;
+		}
+
+		Array(Array<T, Allocator>&& other) noexcept
+			: pvt_Allocator(other.pvt_Allocator), pvt_Array(other.pvt_Array), pvt_Capacity(other.pvt_Capacity), pvt_Used(other.pvt_Used)
 		{
 			other.pvt_Array = nullptr;
 			other.pvt_Capacity = 0;
 			other.pvt_Used = 0;
 		}
 
-		Array(const DynamicArray<T>& other);
-		Array(DynamicArray<T>&& other) noexcept;
+		Array(const DynamicArray<T, Allocator>& other);
+		Array(const DynamicArray<T, Allocator>& other, Allocator allocator);
+
+		template<typename OtherAllocator>
+		Array(const DynamicArray<T, OtherAllocator>& other, Allocator allocator = {});
+		Array(DynamicArray<T, Allocator>&& other) noexcept;
 			
 		~Array() noexcept
 		{
 			ReleaseArray();
 		}
 
-		Array<T>& operator=(const StaticArrayView<T>& view)
+		Array<T, Allocator>& operator=(const StaticArrayView<T>& view)
 		{
 			return ClearAndCopy(view.GetStart(), view.GetLen());
 		}
 
-		Array<T>& operator=(const ArrayView<T>& view)
+		Array<T, Allocator>& operator=(const ArrayView<T>& view)
 		{
 			return ClearAndCopy(view.GetStart(), view.GetLen());
 		}
 
-		Array<T>& operator=(const Array<T>& other)
+		template<typename OtherAllocator>
+		Array<T, Allocator>& operator=(const Array<T, OtherAllocator>& other)
 		{
 			if (&other == this)
 				return *this;
@@ -272,26 +315,25 @@ namespace destiny
 			return ClearAndCopy(other.GetCArray(), other.GetUsed());
 		}
 
-		Array<T>& operator=(Array<T>&& other)
+		Array<T, Allocator>& operator=(Array<T, Allocator>&& other) noexcept
 		{
 			if (&other == this)
 				return *this;
 
 			ReleaseArray();
 
-			pvt_Array = other.pvt_Array;
+			pvt_Allocator = other.pvt_Allocator;
 			pvt_Used = other.pvt_Used;
 			pvt_Capacity = other.pvt_Capacity;
-
-			other.pvt_Array = nullptr;
-			other.pvt_Used = 0;
-			other.pvt_Capacity = 0;
+			pvt_Array = other.ReleaseAndGetBuffer();
 
 			return *this;
 		}
 
-		//Array<T>& operator=(const DynamicArray<T>& other)
-		//Array<T>& operator=(DynamicArray<T>&& other) noexcept
+		template<typename OtherAllocator>
+		Array<T, Allocator>& operator=(const DynamicArray<T, OtherAllocator>& other);
+
+		Array<T, Allocator>& operator=(DynamicArray<T, Allocator>&& other) noexcept;
 
 		T& operator[](size_t index) noexcept
 		{
@@ -338,9 +380,14 @@ namespace destiny
 			return pvt_Array;
 		}
 
-		Array<T>& Clear()
+		Allocator GetAllocator() const
 		{
-			memory::DestroyRange(pvt_Array, pvt_Array + pvt_Used);
+			return pvt_Allocator;
+		}
+
+		Array<T, Allocator>& Clear()
+		{
+			memory::DestroyRange<T>(pvt_Array, pvt_Array + pvt_Used);
 			pvt_Used = 0;
 			return *this;
 		}
@@ -354,37 +401,57 @@ namespace destiny
 			return buffer;
 		}
 
-		Array<T>& Append(const T& value)
+		Array<T, Allocator>& Append(const T& value)
 		{
 			if (pvt_Used == pvt_Capacity)
 				throw std::out_of_range("Array full.");
 
-			memory::CopyConstructAt(pvt_Array + pvt_Used, value);
+			memory::CopyConstructAt<T>(pvt_Array + pvt_Used, value);
 			pvt_Used++;
 			return *this;
 		}
 
-		Array<T>& Append(utilities::remove_reference<T>&& value)
+		Array<T, Allocator>& Append(utilities::remove_reference<T>&& value)
 		{
 			if (pvt_Used == pvt_Capacity)
 				throw std::out_of_range("Array full.");
 
-			memory::MoveConstructAt(pvt_Array + pvt_Used, value);
+			memory::MoveConstructAt<T>(pvt_Array + pvt_Used, value);
 			pvt_Used++;
 			return *this;
 		}
 
-		Array<T>& Remove(size_t index)
+		template<typename... Args>
+		requires std::constructible_from<T, Args...>
+		Array<T, Allocator>& ConstructAppend(Args&&... args)
+		{
+			if (pvt_Used == pvt_Capacity)
+				throw std::out_of_range("Array full.");
+
+			memory::ConstructAt<T, Args...>(pvt_Array + pvt_Used, utilities::Forward<Args>(args)...);
+			pvt_Used++;
+			return *this;
+		}
+
+		Array<T, Allocator>& DefaultInitializeRest() // Default initializes objects in the space left.
+		{
+			for (; pvt_Used != pvt_Capacity; pvt_Used++)
+				memory::ConstructAt<T>(pvt_Array + pvt_Used);
+
+			return *this;
+		}
+
+		Array<T, Allocator>& Remove(size_t index)
 		{
 			if (index >= pvt_Used)
 				throw std::out_of_range("Index out of range.");
 
-			memory::DestroyAndPack(pvt_Array, index, pvt_Used);
+			memory::DestroyAndPack<T>(pvt_Array, index, pvt_Used);
 			pvt_Used--;
 			return *this;
 		}
 
-		Array<T>& Insert(size_t index, const T& value)
+		Array<T, Allocator>& Insert(size_t index, const T& value)
 		{
 			if (index == pvt_Used)
 				return Append(value);
@@ -398,7 +465,7 @@ namespace destiny
 			return *this;
 		}
 
-		Array<T>& Insert(size_t index, utilities::remove_reference<T>&& value)
+		Array<T, Allocator>& Insert(size_t index, utilities::remove_reference<T>&& value)
 		{
 			if (index == pvt_Used)
 				return Append(value);
@@ -422,11 +489,62 @@ namespace destiny
 			return value;
 		}
 
-		Array<T> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}) const
+		template<typename OtherAllocator>
+		Array<T, OtherAllocator> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}, OtherAllocator allocator = {}) const
 		{
 			ResolvedSlice resolved_slice = Slice(start_optional, stop_optional, step_optional).Normalize(pvt_Used);
-			ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice(resolved_slice, pvt_Array, additional_capacity_optional);
-			return Array<T>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity);
+			ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice<T, OtherAllocator>(resolved_slice, pvt_Array, additional_capacity_optional, allocator);
+			return Array<T, OtherAllocator>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity, allocator);
+		}
+
+		Array<T, Allocator> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}) const
+		{
+			return GetSlice<Allocator>(start_optional, stop_optional, step_optional, additional_capacity_optional, pvt_Allocator);
+		}
+
+		template<typename OtherAllocator>
+		DynamicArray<T, OtherAllocator> GetDynamicSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}, OtherAllocator allocator = {}) const;
+
+		DynamicArray<T, Allocator> GetDynamicSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}) const;
+
+		T& Front() noexcept // Access violation is array is empty.
+		{
+			return pvt_Array[0];
+		}
+
+		T& Back() noexcept // Access violation is array is empty.
+		{
+			return pvt_Array[pvt_Used - 1];
+		}
+
+		const T& Front() const noexcept // Access violation is array is empty.
+		{
+			return pvt_Array[0];
+		}
+
+		const T& Back() const noexcept // Access violation is array is empty.
+		{
+			return pvt_Array[pvt_Used - 1];
+		}
+
+		T* begin()
+		{
+			return pvt_Array;
+		}
+
+		T* end()
+		{
+			return pvt_Array + pvt_Used;
+		}
+
+		const T* begin() const
+		{
+			return pvt_Array;
+		}
+
+		const T* end() const
+		{
+			return pvt_Array + pvt_Used;
 		}
 
 		size_t GetTotalMemoryUsed() const noexcept
@@ -439,40 +557,49 @@ namespace destiny
 		}
 	};
 
-	template<typename T>
+	template<typename T, destiny::Allocator Allocator>
 	class DynamicArray
 	{
+		union
+		{
+			[[no_unique_address]] Allocator pvt_Allocator;
+		};
+
 		T* pvt_Array;
 		size_t pvt_Used;
 		size_t pvt_Capacity;
 
-		friend class destiny::Array<T>;
+		friend class destiny::Array<T, Allocator>;
 
 		void ReleaseArray()
 		{
-			memory::DestroyAndDeallocate<T>(pvt_Array, pvt_Used);
+			memory::DestroyRange<T>(pvt_Array, pvt_Array + pvt_Used);
+			pvt_Allocator.Deallocate(pvt_Array);
 		}
 
 		void Resize(size_t new_capacity)
 		{
-			T* new_array = memory::AllocateUninitialized<T>(new_capacity);
+			T* new_array = static_cast<T*>(pvt_Allocator.Allocate(sizeof(T) * new_capacity));
 
 			size_t to_move = new_capacity < pvt_Used ? new_capacity : pvt_Used;
 
-			memory::MoveConstructRange(new_array, pvt_Array, to_move);
-			memory::DestroyAndDeallocate(pvt_Array, pvt_Used);
+			memory::RelocateRange<T>(new_array, pvt_Array, to_move);
+			memory::DestroyRange<T>(pvt_Array + to_move, pvt_Array + pvt_Used);
+			pvt_Allocator.Deallocate(pvt_Array);
+
 			pvt_Array = new_array;
 			pvt_Used = to_move;
 			pvt_Capacity = new_capacity;
 		}
 
-		DynamicArray<T>& ClearAndCopy(T* other_buffer, size_t other_buffer_used)
+		DynamicArray<T, Allocator>& ClearAndCopy(const T* other_buffer, size_t other_buffer_used)
 		{
 			if (pvt_Capacity < other_buffer_used)
 			{
-				T* new_array = memory::AllocateUninitialized<T>(other_buffer_used * 2);
+				T* new_array = static_cast<T*>(pvt_Allocator.Allocate(sizeof(T) * (other_buffer_used * 2)));
 				memory::CopyConstructRange<T>(new_array, other_buffer, other_buffer_used);
-				memory::DestroyAndDeallocate<T>(pvt_Array, pvt_Used);
+				memory::DestroyRange<T>(pvt_Array, pvt_Array + pvt_Used);
+				pvt_Allocator.Deallocate(pvt_Array);
 				pvt_Array = new_array;
 				pvt_Used = other_buffer_used;
 				pvt_Capacity = other_buffer_used * 2;
@@ -480,17 +607,18 @@ namespace destiny
 			}
 
 			Clear();
-			memory::CopyConstructRange(pvt_Array, other_buffer, other_buffer_used);
+			memory::CopyConstructRange<T>(pvt_Array, other_buffer, other_buffer_used);
 			pvt_Used = other_buffer_used;
 			return *this;
 		}
 
 	public:
-		DynamicArray(size_t size = 0)
-			: pvt_Array(memory::AllocateUninitialized<T>(size)), pvt_Used(0), pvt_Capacity(size)
+		DynamicArray(size_t size = 0, Allocator allocator = {})
+			: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T) * size))), pvt_Used(0), pvt_Capacity(size)
 		{}
 
-		DynamicArray(T* array, size_t used, size_t capacity)
+		DynamicArray(T* array, size_t used, size_t capacity, Allocator allocator = {}) // Takes ownership of buffer.
+			: pvt_Allocator(allocator)
 		{
 			if (capacity < used)
 				throw std::invalid_argument("Capacity cannot be less than used.");
@@ -499,34 +627,66 @@ namespace destiny
 			pvt_Capacity = capacity;
 		}
 
-		DynamicArray(const Array<T>& other)
-			: pvt_Array(memory::AllocateUninitialized<T>(other.GetCapacity()))
+		DynamicArray(const Array<T, Allocator>& other)
+			: pvt_Allocator(other.GetAllocator()), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T)* other.GetCapacity())))
 		{
 			memory::CopyConstructRange<T>(pvt_Array, other.GetCArray(), other.GetUsed());
-
 			pvt_Used = other.GetUsed();
 			pvt_Capacity = other.GetCapacity();
 		}
 
-		DynamicArray(Array<T>&& other) noexcept
-			: pvt_Array(other.pvt_Array), pvt_Capacity(other.pvt_Capacity), pvt_Used(other.pvt_Used)
+		DynamicArray(const Array<T, Allocator>& other, Allocator allocator)
+			: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T)* other.GetCapacity())))
 		{
-			other.pvt_Array = nullptr;
-			other.pvt_Used = 0;
-			other.pvt_Capacity = 0;
+			memory::CopyConstructRange<T>(pvt_Array, other.GetCArray(), other.GetUsed());
+			pvt_Used = other.GetUsed();
+			pvt_Capacity = other.GetCapacity();
 		}
 
-		DynamicArray(const DynamicArray<T>& other)
-			: pvt_Array(memory::AllocateUninitialized<T>(other.pvt_Capacity))
+		template<typename OtherAllocator>
+		DynamicArray(const Array<T, OtherAllocator>& other, Allocator allocator = {})
+			: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T) * other.GetCapacity())))
+		{
+			memory::CopyConstructRange<T>(pvt_Array, other.GetCArray(), other.GetUsed());
+			pvt_Used = other.GetUsed();
+			pvt_Capacity = other.GetCapacity();
+		}
+
+		DynamicArray(Array<T, Allocator>&& other) noexcept
+			: pvt_Allocator(other.GetAllocator())
+		{
+			pvt_Used = other.GetUsed();
+			pvt_Capacity = other.GetCapacity();
+			pvt_Array = other.ReleaseAndGetBuffer();
+		}
+
+		DynamicArray(const DynamicArray<T, Allocator>& other)
+			: pvt_Allocator(other.pvt_Allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T)* other.pvt_Capacity)))
 		{
 			memory::CopyConstructRange<T>(pvt_Array, other.pvt_Array, other.pvt_Used);
-
 			pvt_Used = other.pvt_Used;
 			pvt_Capacity = other.pvt_Capacity;
 		}
 
-		DynamicArray(DynamicArray<T>&& other) noexcept
-			: pvt_Array(other.pvt_Array), pvt_Used(other.pvt_Used), pvt_Capacity(other.pvt_Capacity)
+		DynamicArray(const DynamicArray<T, Allocator>& other, Allocator allocator)
+			: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T)* other.pvt_Capacity)))
+		{
+			memory::CopyConstructRange<T>(pvt_Array, other.pvt_Array, other.pvt_Used);
+			pvt_Used = other.pvt_Used;
+			pvt_Capacity = other.pvt_Capacity;
+		}
+
+		template<typename OtherAllocator>
+		DynamicArray(const DynamicArray<T, OtherAllocator>& other, Allocator allocator = {})
+			: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T)* other.pvt_Capacity)))
+		{
+			memory::CopyConstructRange<T>(pvt_Array, other.pvt_Array, other.pvt_Used);
+			pvt_Used = other.pvt_Used;
+			pvt_Capacity = other.pvt_Capacity;
+		}
+
+		DynamicArray(DynamicArray<T, Allocator>&& other) noexcept
+			: pvt_Allocator(other.pvt_Allocator), pvt_Array(other.pvt_Array), pvt_Used(other.pvt_Used), pvt_Capacity(other.pvt_Capacity)
 		{
 			other.pvt_Array = nullptr;
 			other.pvt_Used = 0;
@@ -538,58 +698,57 @@ namespace destiny
 			ReleaseArray();
 		}
 
-		DynamicArray<T>& operator=(const StaticArrayView<T>& view)
+		DynamicArray<T, Allocator>& operator=(const StaticArrayView<T>& view)
 		{
-			ClearAndCopy(view.GetStart(), view.GetLen());
+			return ClearAndCopy(view.GetStart(), view.GetLen());
 		}
 
-		DynamicArray<T>& operator=(const DynamicArray<T>& other)
+		DynamicArray<T, Allocator>& operator=(const DynamicArray<T, Allocator>& other)
 		{
 			if (&other == this)
 				return *this;
 
+			return ClearAndCopy(other.pvt_Array, other.pvt_Used);
+		}
+
+		template<typename OtherAllocator>
+		DynamicArray<T, Allocator>& operator=(const DynamicArray<T, OtherAllocator>& other)
+		{
+			if (&other == this)
+				return *this;
+
+			return ClearAndCopy(other.pvt_Array, other.pvt_Used);
+		}
+
+		DynamicArray<T, Allocator>& operator=(DynamicArray<T, Allocator>&& other) noexcept
+		{
+			if (&other == this)
+				return *this;
+
+			memory::DestroyRange<T>(pvt_Array, pvt_Array + pvt_Used);
+			pvt_Allocator.Deallocate(pvt_Array);
+			pvt_Allocator = other.pvt_Allocator;
+			pvt_Used = other.pvt_Used;
+			pvt_Capacity = other.pvt_Capacity;
+			pvt_Array = other.ReleaseAndGetBuffer();
+			return *this;
+		}
+
+		template<typename OtherAllocator>
+		DynamicArray<T, Allocator>& operator=(const Array<T, OtherAllocator>& other)
+		{
 			ClearAndCopy(other.pvt_Array, other.pvt_Used);
 			return *this;
 		}
 
-		DynamicArray<T>& operator=(DynamicArray<T>&& other) noexcept
+		DynamicArray<T, Allocator>& operator=(Array<T, Allocator>&& other) noexcept
 		{
-			if (&other == this)
-				return *this;
-
-			memory::DestroyAndDeallocate<T>(pvt_Array, pvt_Used);
-			pvt_Array = other.pvt_Array;
-			pvt_Used = other.pvt_Used;
-			pvt_Capacity = other.pvt_Capacity;
-
-			other.pvt_Array = nullptr;
-			other.pvt_Used = 0;
-			other.pvt_Capacity = 0;
-			return *this;
-		}
-
-		DynamicArray<T>& operator=(const Array<T>& other)
-		{
-			if (&other == this)
-				return *this;
-
-			ClearAndCopy(other.pvt_Array, other.pvt_Used);
-			return *this;
-		}
-
-		DynamicArray<T>& operator=(Array<T>&& other) noexcept
-		{
-			if (&other == this)
-				return *this;
-
-			memory::DestroyAndDeallocate<T>(pvt_Array, pvt_Used);
-			pvt_Array = other.pvt_Array;
-			pvt_Used = other.pvt_Used;
-			pvt_Capacity = other.pvt_Capacity;
-
-			other.pvt_Array = nullptr;
-			other.pvt_Used = 0;
-			other.pvt_Capacity = 0;
+			memory::DestroyRange<T>(pvt_Array, pvt_Array + pvt_Used);
+			pvt_Allocator.Deallocate(pvt_Array);
+			pvt_Allocator = other.GetAllocator();
+			pvt_Used = other.GetUsed();
+			pvt_Capacity = other.GetCapacity();
+			pvt_Array = other.ReleaseAndGetBuffer();
 			return *this;
 		}
 
@@ -638,9 +797,14 @@ namespace destiny
 			return pvt_Array;
 		}
 
-		DynamicArray<T>& Clear()
+		Allocator GetAllocator() const noexcept
 		{
-			memory::DestroyRange(pvt_Array, pvt_Array + pvt_Used);
+			return pvt_Allocator;
+		}
+
+		DynamicArray<T, Allocator>& Clear()
+		{
+			memory::DestroyRange<T>(pvt_Array, pvt_Array + pvt_Used);
 			pvt_Used = 0;
 			return *this;
 		}
@@ -653,42 +817,64 @@ namespace destiny
 			pvt_Capacity = 0;
 			return buffer;
 		}
+		
+		DynamicArray<T, Allocator>& Flush() // Destroys all objects and frees buffer.
+		{
+			Resize(0);
+			return *this;
+		}
 
-		DynamicArray<T>& Append(const T& value)
+		DynamicArray<T, Allocator>& Append(const T& value)
 		{
 			if (pvt_Used == pvt_Capacity)
-			{
 				Resize(pvt_Capacity == 0 ? 2 : pvt_Capacity * 2);
-			}
 
-			memory::CopyConstructAt(pvt_Array + pvt_Used, value);
+			memory::CopyConstructAt<T>(pvt_Array + pvt_Used, value);
 			pvt_Used++;
 			return *this;
 		}
 
-		DynamicArray<T>& Append(utilities::remove_reference<T>&& value)
+		DynamicArray<T, Allocator>& Append(utilities::remove_reference<T>&& value)
 		{
 			if (pvt_Used == pvt_Capacity)
-			{
 				Resize(pvt_Capacity == 0 ? 2 : pvt_Capacity * 2);
-			}
 
-			memory::MoveConstructAt(pvt_Array + pvt_Used, value);
+			memory::MoveConstructAt<T>(pvt_Array + pvt_Used, value);
 			pvt_Used++;
 			return *this;
 		}
 
-		DynamicArray<T>& Remove(size_t index)
+		template<typename... Args>
+		requires std::constructible_from<T, Args...>
+		DynamicArray<T, Allocator>& ConstructAppend(Args&&... args)
+		{
+			if (pvt_Used == pvt_Capacity)
+				Resize(pvt_Capacity == 0 ? 2 : pvt_Capacity * 2);
+
+			memory::ConstructAt<T, Args...>(pvt_Array + pvt_Used, utilities::Forward<Args>(args)...);
+			pvt_Used++;
+			return *this;
+		}
+
+		DynamicArray<T, Allocator>& DefaultInitializeRest() // Default initializes objects in the space left.
+		{
+			for (; pvt_Used != pvt_Capacity; pvt_Used++)
+				memory::ConstructAt<T>(pvt_Array + pvt_Used);
+
+			return *this;
+		}
+
+		DynamicArray<T, Allocator>& Remove(size_t index)
 		{
 			if (index >= pvt_Used)
 				throw std::out_of_range("Index out of range.");
 
-			memory::DestroyAndPack(pvt_Array, index, pvt_Used);
+			memory::DestroyAndPack<T>(pvt_Array, index, pvt_Used);
 			pvt_Used--;
 			return *this;
 		}
 
-		DynamicArray<T>& Insert(size_t index, const T& value)
+		DynamicArray<T, Allocator>& Insert(size_t index, const T& value)
 		{
 			if (index == pvt_Used)
 				return Append(value);
@@ -696,16 +882,14 @@ namespace destiny
 				throw std::out_of_range("Index out of range.");
 
 			if (pvt_Used == pvt_Capacity)
-			{
 				Resize(pvt_Capacity == 0 ? 2 : pvt_Capacity * 2);
-			}
 
 			ArrayDetail::Insert(pvt_Array, index, value, pvt_Used);
 			pvt_Used++;
 			return *this;
 		}
 
-		DynamicArray<T>& Insert(size_t index, utilities::remove_reference<T>&& value)
+		DynamicArray<T, Allocator>& Insert(size_t index, utilities::remove_reference<T>&& value)
 		{
 			if (index == pvt_Used)
 				return Append(value);
@@ -713,9 +897,7 @@ namespace destiny
 				throw std::out_of_range("Index out of range.");
 
 			if (pvt_Used == pvt_Capacity)
-			{
 				Resize(pvt_Capacity == 0 ? 2 : pvt_Capacity * 2);
-			}
 
 			ArrayDetail::Insert(pvt_Array, index, utilities::AsRValue(value), pvt_Used);
 			pvt_Used++;
@@ -732,19 +914,48 @@ namespace destiny
 			return value;
 		}
 
-		DynamicArray<T>& Reserve(size_t amount)
+		DynamicArray<T, Allocator>& Reserve(size_t amount)
 		{
 			if (pvt_Capacity >= amount)
 				return *this;
+
 			Resize(amount);
 			return *this;
 		}
 
-		Array<T> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}) const
+		DynamicArray<T, Allocator>& ShrinkToFit()
+		{
+			if (pvt_Capacity == pvt_Used)
+				return *this;
+
+			Resize(pvt_Used);
+			return *this;
+		}
+
+		template<typename OtherAllocator = Allocator>
+		Array<T, OtherAllocator> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}, OtherAllocator allocator = {}) const
 		{
 			ResolvedSlice resolved_slice = Slice(start_optional, stop_optional, step_optional).Normalize(pvt_Used);
-			ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice(resolved_slice, pvt_Array, additional_capacity_optional);
-			return Array<T>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity);
+			ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice<T, OtherAllocator>(resolved_slice, pvt_Array, additional_capacity_optional, allocator);
+			return Array<T, OtherAllocator>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity, allocator);
+		}
+
+		Array<T, Allocator> GetSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}) const
+		{
+			return GetSlice<Allocator>(start_optional, stop_optional, step_optional, additional_capacity_optional, pvt_Allocator);
+		}
+
+		template<typename OtherAllocator = Allocator>
+		DynamicArray<T, OtherAllocator> GetDynamicSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}, OtherAllocator allocator = {}) const
+		{
+			ResolvedSlice resolved_slice = Slice(start_optional, stop_optional, step_optional).Normalize(pvt_Used);
+			ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice(resolved_slice, pvt_Array, additional_capacity_optional, allocator);
+			return DynamicArray<T, OtherAllocator>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity, allocator);
+		}
+
+		DynamicArray<T, Allocator> GetDynamicSlice(destiny::Optional<long long> start_optional = {}, destiny::Optional<long long> stop_optional = {}, destiny::Optional<long long> step_optional = {}, destiny::Optional<size_t> additional_capacity_optional = {}) const
+		{
+			return GetDynamicSlice<Allocator>(start_optional, stop_optional, step_optional, additional_capacity_optional, pvt_Allocator);
 		}
 
 		T& Front() noexcept // Access violation is array is empty.
@@ -767,6 +978,26 @@ namespace destiny
 			return pvt_Array[pvt_Used - 1];
 		}
 
+		T* begin()
+		{
+			return pvt_Array;
+		}
+
+		T* end()
+		{
+			return pvt_Array + pvt_Used;
+		}
+
+		const T* begin() const
+		{
+			return pvt_Array;
+		}
+
+		const T* end() const
+		{
+			return pvt_Array + pvt_Used;
+		}
+
 		size_t GetTotalMemoryUsed() const noexcept
 		{
 			size_t memory_used = 0;
@@ -785,59 +1016,135 @@ namespace destiny
 	{}
 
 	template<typename T>
-	StaticArrayView<T>::StaticArrayView(const Array<T>& array) noexcept
+	template<destiny::Allocator Allocator>
+	StaticArrayView<T>::StaticArrayView(const Array<T, Allocator>& array) noexcept
 		: pvt_Start(array.GetCArray()), pvt_Length(array.GetUsed())
 	{}
 	
 	template<typename T>
-	StaticArrayView<T>::StaticArrayView(const DynamicArray<T>& array) noexcept
+	template<destiny::Allocator Allocator>
+	StaticArrayView<T>::StaticArrayView(const DynamicArray<T, Allocator>& array) noexcept
 		: pvt_Start(array.GetCArray()), pvt_Length(array.GetUsed())
 	{}
 
 	template<typename T>
-	Array<T> StaticArrayView<T>::GetSlice(destiny::Optional<long long> start_optional, destiny::Optional<long long> stop_optional, destiny::Optional<long long> step_optional, destiny::Optional<size_t> additional_capacity_optional) const
+	template<destiny::Allocator Allocator>
+	Array<T, Allocator> StaticArrayView<T>::GetSlice(destiny::Optional<long long> start_optional, destiny::Optional<long long> stop_optional, destiny::Optional<long long> step_optional, destiny::Optional<size_t> additional_capacity_optional, Allocator allocator) const
 	{
 		ResolvedSlice resolved_slice = Slice(start_optional, stop_optional, step_optional).Normalize(pvt_Length);
-		ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice(resolved_slice, pvt_Start, additional_capacity_optional);
-		return Array<T>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity);
+		ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice(resolved_slice, pvt_Start, additional_capacity_optional, allocator);
+		return Array<T, Allocator>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity, allocator);
+	}
+
+	template<typename T>
+	template<destiny::Allocator Allocator>
+	DynamicArray<T, Allocator> StaticArrayView<T>::GetDynamicSlice(destiny::Optional<long long> start_optional, destiny::Optional<long long> stop_optional, destiny::Optional<long long> step_optional, destiny::Optional<size_t> additional_capacity_optional, Allocator allocator) const
+	{
+		ResolvedSlice resolved_slice = Slice(start_optional, stop_optional, step_optional).Normalize(pvt_Length);
+		ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice<T, Allocator>(resolved_slice, pvt_Start, additional_capacity_optional, allocator);
+		return DynamicArray<T, Allocator>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity, allocator);
 	}
 
 	// ArrayView Implementation.
 
 	template<typename T>
-	ArrayView<T>::ArrayView(const Array<T>& array) noexcept
+	template<destiny::Allocator Allocator>
+	ArrayView<T>::ArrayView(const Array<T, Allocator>& array) noexcept
 		: pvt_Start(array.GetCArray()), pvt_Length(array.GetUsed())
 	{}
 
 	template<typename T>
-	ArrayView<T>::ArrayView(const DynamicArray<T>& array) noexcept
+	template<destiny::Allocator Allocator>
+	ArrayView<T>::ArrayView(const DynamicArray<T, Allocator>& array) noexcept
 		: pvt_Start(array.GetCArray()), pvt_Length(array.GetUsed())
 	{}
 
 	template<typename T>
-	Array<T> ArrayView<T>::GetSlice(destiny::Optional<long long> start_optional, destiny::Optional<long long> stop_optional, destiny::Optional<long long> step_optional, destiny::Optional<size_t> additional_capacity_optional) const
+	template<destiny::Allocator Allocator>
+	Array<T, Allocator> ArrayView<T>::GetSlice(destiny::Optional<long long> start_optional, destiny::Optional<long long> stop_optional, destiny::Optional<long long> step_optional, destiny::Optional<size_t> additional_capacity_optional, Allocator allocator) const
 	{
 		ResolvedSlice resolved_slice = Slice(start_optional, stop_optional, step_optional).Normalize(pvt_Length);
-		ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice(resolved_slice, pvt_Start, additional_capacity_optional);
-		return Array<T>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity);
+		ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice(resolved_slice, pvt_Start, additional_capacity_optional, allocator);
+		return Array<T>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity, allocator);
+	}
+
+	template<typename T>
+	template<destiny::Allocator Allocator>
+	DynamicArray<T, Allocator> ArrayView<T>::GetDynamicSlice(destiny::Optional<long long> start_optional, destiny::Optional<long long> stop_optional, destiny::Optional<long long> step_optional, destiny::Optional<size_t> additional_capacity_optional, Allocator allocator) const
+	{
+		ResolvedSlice resolved_slice = Slice(start_optional, stop_optional, step_optional).Normalize(pvt_Length);
+		ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice(resolved_slice, pvt_Start, additional_capacity_optional, allocator);
+		return DynamicArray<T>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity, allocator);
 	}
 
 	// Array Implementation.
 
-	template<typename T>
-	Array<T>::Array(const DynamicArray<T>& other)
-		: pvt_Array(memory::AllocateUninitialized<T>(other.GetCapacity()))
+	template<typename T, destiny::Allocator Allocator>
+	Array<T, Allocator>::Array(const DynamicArray<T, Allocator>& other)
+		: pvt_Allocator(other.GetAllocator()), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T)* other.GetCapacity())))
 	{
 		memory::CopyConstructRange(pvt_Array, other.GetCArray(), other.GetUsed());
 		pvt_Used = other.GetUsed();
 		pvt_Capacity = other.GetCapacity();
 	}
 
-	template<typename T>
-	Array<T>::Array(DynamicArray<T>&& other) noexcept
-		: pvt_Used(other.GetUsed()), pvt_Capacity(other.GetCapacity())
+	template<typename T, destiny::Allocator Allocator>
+	Array<T, Allocator>::Array(const DynamicArray<T, Allocator>& other, Allocator allocator)
+		: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T)* other.GetCapacity())))
+	{
+		memory::CopyConstructRange(pvt_Array, other.GetCArray(), other.GetUsed());
+		pvt_Used = other.GetUsed();
+		pvt_Capacity = other.GetCapacity();
+	}
+
+	template<typename T, destiny::Allocator Allocator>
+	template<typename OtherAllocator>
+	Array<T, Allocator>::Array(const DynamicArray<T, OtherAllocator>& other, Allocator allocator)
+		: pvt_Allocator(allocator), pvt_Array(static_cast<T*>(pvt_Allocator.Allocate(sizeof(T) * other.GetCapacity())))
+	{
+		memory::CopyConstructRange(pvt_Array, other.GetCArray(), other.GetUsed());
+		pvt_Used = other.GetUsed();
+		pvt_Capacity = other.GetCapacity();
+	}
+
+	template<typename T, destiny::Allocator Allocator>
+	Array<T, Allocator>::Array(DynamicArray<T, Allocator>&& other) noexcept
+		: pvt_Allocator(other.GetAllocator()), pvt_Used(other.GetUsed()), pvt_Capacity(other.GetCapacity())
 	{
 		pvt_Array = other.ReleaseAndGetBuffer();
+	}
+
+	template<typename T, destiny::Allocator Allocator>
+	template<typename OtherAllocator>
+	Array<T, Allocator>& Array<T, Allocator>::operator=(const DynamicArray<T, OtherAllocator>& other)
+	{
+		return ClearAndCopy(other.GetCArray(), other.GetUsed());
+	}
+
+	template<typename T, destiny::Allocator Allocator>
+	Array<T, Allocator>& Array<T, Allocator>::operator=(DynamicArray<T, Allocator>&& other) noexcept
+	{
+		ReleaseArray();
+		pvt_Allocator = other.GetAllocator();
+		pvt_Used = other.GetUsed();
+		pvt_Capacity = other.GetCapacity();
+		pvt_Array = other.ReleaseAndGetBuffer();
+		return *this;
+	}
+
+	template<typename T, destiny::Allocator Allocator>
+	template<typename OtherAllocator>
+	DynamicArray<T, OtherAllocator> Array<T, Allocator>::GetDynamicSlice(destiny::Optional<long long> start_optional, destiny::Optional<long long> stop_optional, destiny::Optional<long long> step_optional, destiny::Optional<size_t> additional_capacity_optional, OtherAllocator allocator) const
+	{
+		ResolvedSlice resolved_slice = Slice(start_optional, stop_optional, step_optional).Normalize(pvt_Used);
+		ArrayDetail::SliceResult<T> slice_result = ArrayDetail::GetSlice(resolved_slice, pvt_Array, additional_capacity_optional, allocator);
+		return DynamicArray<T, OtherAllocator>(slice_result.pub_Array, slice_result.pub_ArrayUsed, slice_result.pub_ArrayCapacity, allocator);
+	}
+
+	template<typename T, destiny::Allocator Allocator>
+	DynamicArray<T, Allocator> Array<T, Allocator>::GetDynamicSlice(destiny::Optional<long long> start_optional, destiny::Optional<long long> stop_optional, destiny::Optional<long long> step_optional, destiny::Optional<size_t> additional_capacity_optional) const
+	{
+		return GetDynamicSlice<Allocator>(start_optional, stop_optional, step_optional, additional_capacity_optional, pvt_Allocator);
 	}
 
 	// Print Implementation.
@@ -866,8 +1173,8 @@ namespace destiny
 		std::cout << "]\n";
 	}
 
-	template<typename T>
-	inline void Print(const destiny::Array<T>& array) noexcept
+	template<typename T, destiny::Allocator Allocator>
+	inline void Print(const destiny::Array<T, Allocator>& array) noexcept
 	{
 		std::cout << '[';
 		for (size_t i = 0; i < array.GetUsed(); i++)
@@ -878,8 +1185,8 @@ namespace destiny
 		std::cout << "]\n";
 	}
 
-	template<typename T>
-	inline void Print(const destiny::DynamicArray<T>& array) noexcept
+	template<typename T, destiny::Allocator Allocator>
+	inline void Print(const destiny::DynamicArray<T, Allocator>& array) noexcept
 	{
 		std::cout << '[';
 		for (size_t i = 0; i < array.GetUsed(); i++)

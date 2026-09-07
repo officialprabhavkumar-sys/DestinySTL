@@ -29,6 +29,8 @@
     <ClInclude Include="Include\Destiny\String.h" />
     <ClInclude Include="Include\Destiny\Timer.h" />
     <ClInclude Include="Include\Destiny\Utilities.h" />
+    <ClInclude Include="Include\Destiny\Allocator.h" />
+    <ClInclude Include="Include\Destiny\HashMap.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\DestinySTL.cpp" />

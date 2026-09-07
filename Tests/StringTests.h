@@ -1,6 +1,6 @@
 #pragma once
 
-#include "String.h"
+#include "destiny/String.h"
 
 #include <iostream>
 #include <cassert>
@@ -17,11 +17,15 @@ namespace destiny::string_test_detail
 	{
 		std::cout << Print_++ << ": " << "\"" << view << "\"" << '\n';
 	}
-	void Print(const String& view)
+
+	template<destiny::Allocator Allocator>
+	void Print(const String<Allocator>& view)
 	{
 		std::cout << Print_++ << ": " << "\"" << view << "\"" << '\n';
 	}
-	void Print(const DynamicString& view)
+
+	template<destiny::Allocator Allocator>
+	void Print(const DynamicString<Allocator>& view)
 	{
 		std::cout << Print_++ << ": " << "\"" << view << "\"" << '\n';
 	}

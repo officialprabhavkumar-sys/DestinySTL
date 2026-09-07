@@ -10,7 +10,7 @@ namespace destiny
 {
 	namespace memory
 	{
-		inline bool AddressInRange(void* point, void* inclusive_min, void* exclusive_max) noexcept
+		inline bool AddressInRange(void* point, void* inclusive_min, void* exclusive_max) noexcept // All addresses must be of the same main allocated space.
 		{
 			return point >= inclusive_min && point < exclusive_max;
 		}

@@ -7,9 +7,14 @@
 #include "Destiny/String.h"
 #include "Destiny/Array.h"
 #include "Destiny/ChunkArray.h"
+#include "Destiny/Allocator.h"
+#include "Destiny/HashMap.h"
 
 #include <string>
 #include <vector>
+#include <cassert>
+#include <unordered_map>
+#include <random>
 
 // TODO: This is an example of a library function
 void fnDestinySTL()
@@ -18,6 +23,7 @@ void fnDestinySTL()
 void StringTests()
 {
 	destiny::ScopedTimer timer;
+
 	destiny::DynamicString string("Hello World!");
 	destiny::DynamicString d_1(string);
 	destiny::DynamicString d_2(string);
@@ -143,8 +149,367 @@ void ChunkArrayTest() noexcept
 	}
 }
 
+namespace destiny::string_test_detail
+{
+	static size_t Print_ = 0;
+
+	void Print(const StaticStringView& view)
+	{
+		std::cout << Print_++ << ": " << "\"" << view << "\"" << '\n';
+	}
+	void Print(const StringView& view)
+	{
+		std::cout << Print_++ << ": " << "\"" << view << "\"" << '\n';
+	}
+
+	template<destiny::Allocator Allocator>
+	void Print(const String<Allocator>& view)
+	{
+		std::cout << Print_++ << ": " << "\"" << view << "\"" << '\n';
+	}
+
+	template<destiny::Allocator Allocator>
+	void Print(const DynamicString<Allocator>& view)
+	{
+		std::cout << Print_++ << ": " << "\"" << view << "\"" << '\n';
+	}
+}
+
+void BeginStringTests()
+{
+	std::cout << "Beginning String Tests.\n\n";
+
+	destiny::String str1 = destiny::String("");
+	destiny::String str2 = destiny::String(" ");
+	destiny::String str3 = destiny::String("Hello World!");
+	destiny::String str4 = destiny::String(" Hello World!");
+	destiny::String str5 = destiny::String("Hello World! ");
+	destiny::String str6 = destiny::String(" Hello World! ");
+	destiny::String str7 = destiny::String(str1);
+	destiny::String str8 = destiny::String(str2);
+	destiny::String str9 = destiny::String(str3);
+	destiny::String str10 = destiny::String(str4);
+	destiny::String str11 = destiny::String(str5);
+	destiny::String str12 = destiny::String(str6);
+
+	destiny::StaticStringView sv_str1(str1);
+	destiny::StaticStringView sv_str2(str2);
+	destiny::StaticStringView sv_str3(str3);
+	destiny::StaticStringView sv_str4(str4);
+	destiny::StaticStringView sv_str5(str5);
+	destiny::StaticStringView sv_str6(str6);
+
+	destiny::StringView v_str1(str1);
+	destiny::StringView v_str2(str2);
+	destiny::StringView v_str3(str3);
+	destiny::StringView v_str4(str4);
+	destiny::StringView v_str5(str5);
+	destiny::StringView v_str6(str6);
+
+	destiny::string_test_detail::Print(str1);
+	destiny::string_test_detail::Print(str2);
+	destiny::string_test_detail::Print(str3);
+	destiny::string_test_detail::Print(str4);
+	destiny::string_test_detail::Print(str5);
+	destiny::string_test_detail::Print(str6);
+
+	assert(str1 == sv_str1);
+	assert(str2 == sv_str2);
+	assert(str3 == sv_str3);
+	assert(str4 == sv_str4);
+	assert(str5 == sv_str5);
+	assert(str6 == sv_str6);
+
+	assert(sv_str1 == str1);
+	assert(sv_str2 == str2);
+	assert(sv_str3 == str3);
+	assert(sv_str4 == str4);
+	assert(sv_str5 == str5);
+	assert(sv_str6 == str6);
+
+	std::cout << "\nAll Tests Passed.";
+}
+
+class A
+{
+public:
+	int pvt_int;
+
+	A(int num)
+		: pvt_int(num)
+	{}
+};
+
 int main()
 {
+	//StringTests();
+	//BeginStringTests();
+	//destiny::String str11 = destiny::String("Hello World!");
+	//destiny::DynamicString str("Hello World!");
+	//destiny::String str2 = str;
+	//destiny::DynamicString str3 = str2;
+	//destiny::DynamicString str4 = str3;
+	////std::cout << str3;
+
+	//destiny::Array<A> array_something(1);
+	//array_something.ConstructAppend(10);
+	//std::cout << array_something[0].pvt_int;
+
+	//std::cout << hashmap.GetTotalMemoryUsed();
+
+	//int h = 1;
+
+	//hashmap.Append(h, h + h);
+	//std::cout << hashmap[h];
+
+
+	//std::mt19937 rng(12345);
+	//std::mt19937 rng2(12345);
+
+	//{
+	//	volatile int sink2 = 0;
+	//	destiny::HashMap<int, int> hashmap{};
+	//	{
+	//		destiny::ScopedTimer timer{};
+	//		for (int i = 0; i < 100'000; i++)
+	//		{
+	//			int key = rng();
+	//			hashmap.Append(key, i + i);
+	//			sink2 += i;
+	//		}
+	//	}
+	//}
+
+	//{
+	//	volatile int sink2 = 0;
+	//	std::unordered_map<int, int> hashmap;
+	//	{
+	//		destiny::ScopedTimer timer{};
+	//		for (int i = 0; i < 100'000; i++)
+	//		{
+	//			int key = rng2();
+	//			hashmap.emplace(key, i + i);
+	//			sink2 += i;
+	//		}
+	//	}
+	//}
+
+	std::mt19937 rng(12345);
+	std::vector<int> keys;
+	keys.reserve(10'000'000);
+
+	std::mt19937 rng2(54321);
+	std::vector<int> missing_keys;
+	missing_keys.reserve(10'000'000);
+
+	{
+		destiny::ScopedTimer timer;
+		for (int i = 0; i < 10'000'000; ++i)
+			missing_keys.push_back(rng2());
+	}
+
+	destiny::HashMap<int, int> destiny_map{1};
+	destiny::StableHashMap<int, int> stable_destiny_map;
+	std::unordered_map<int, int> std_map;
+
+	//destiny_map.Reserve(10'000'000);
+	//destiny_map.ReserveBuckets(1'000'000);
+	//destiny_map.ReserveBucketCapacity(10);
+	//std_map.reserve(10'000'000);
+
+	//destiny_map.ReserveBuckets(1'600'000);
+	//destiny_map.ReserveBucketCapacity(20);
+
+	stable_destiny_map.Reserve(10'000'000);
+	//stable_destiny_map.ReserveBuckets(10'000'000);
+	//std_map.reserve(10'000'000);
+
+	{
+		for (int i = 0; i < 10'000'000; ++i)
+		{
+			int key = rng();
+			keys.push_back(key);
+		}
+	}
+
+	{
+		destiny::ScopedTimer timer{ "destiny::HashMap 10M Keys Insertion." };
+
+		for (auto key : keys)
+			destiny_map.ConstructAppend(key, key + key);
+	}
+
+	{
+		destiny::ScopedTimer timer{ "destiny::StableHashMap 10M Keys Insertion." };
+		for (auto key : keys)
+			stable_destiny_map.ConstructAppend(key, key);
+	}
+	std::cout << "destiny::HashMap load factor :" << destiny_map.GetCurrentLoadFactor() << '\n';
+	std::cout << "destiny::HashMap total memory used before shrink to fit :" << destiny_map.GetTotalMemoryUsed() << '\n';
+	destiny_map.ShrinkBucketsToFit();
+	std::cout << "destiny::HashMap free memory :" << destiny_map.GetTotalFreeMemory() << '\n';
+	std::cout << "destiny::HashMap total used :" << destiny_map.GetUsed() << '\n';
+	std::cout << "destiny::HashMap total memory used after shrink to fit :" << destiny_map.GetTotalMemoryUsed() << '\n';
+	std::cout << "destiny::StableHashMap load factor :" << stable_destiny_map.GetCurrentLoadFactor() << '\n';
+	std::cout << "destiny::StableHashMap total memory used before flushing node reserve :" << stable_destiny_map.GetTotalMemoryUsed() << '\n';
+	stable_destiny_map.FlushNodeReserve();
+	std::cout << "destiny::StableHashMap total memory used after flushing node reserve :" << stable_destiny_map.GetTotalMemoryUsed() << '\n';
+	{
+		destiny::ScopedTimer timer{ "std::unordered_map 10M Keys Insertion." };
+
+		for (auto key : keys)
+			std_map.emplace(key, key + key);
+	}
+
+	std::cout << "std::unordered_map load factor :" << std_map.load_factor() << '\n';
+
+	{
+		destiny::ScopedTimer timer{"destiny::HashMap Keys Present Lookup."};
+		volatile int sink = 0;
+
+		for (int key : keys)
+			sink += destiny_map.Get(key);
+	}
+
+	{
+		destiny::ScopedTimer timer{ "destiny::HashMap Keys Not Present Lookup." };
+		volatile int sink = 0;
+
+		size_t num = 1;
+
+		for (int key : missing_keys)
+		{
+			if (destiny_map.Contains(key))
+			{
+				sink += num;
+				num += num;
+			}
+		}
+	}
+
+	{
+		destiny::ScopedTimer timer{ "destiny::StableHashMap Keys Present Lookup." };
+		volatile int sink = 0;
+
+		for (int key : keys)
+			sink += stable_destiny_map.Get(key);
+	}
+
+	{
+		destiny::ScopedTimer timer{ "destiny::StableHashMap Keys Not Present Lookup." };
+		volatile int sink = 0;
+
+		size_t num = 1;
+
+		for (int key : missing_keys)
+		{
+			if (stable_destiny_map.Contains(key))
+			{
+				sink += num;
+				num += num;
+			}
+		}
+	}
+
+	{
+		destiny::ScopedTimer timer{ "std::unordered_map Keys Present Lookup." };
+		volatile int sink = 0;
+
+		for (int key : keys)
+			sink += std_map.at(key);
+	}
+
+	{
+		destiny::ScopedTimer timer{ "std::unordered_map Keys Not Present Lookup." };
+		volatile int sink = 0;
+
+		size_t num = 1;
+
+		for (int key : missing_keys)
+		{
+			if (std_map.contains(key))
+			{
+				sink += num;
+				num += num;
+			}
+		}
+	}
+
+	volatile int sink = 0;
+
+	{
+		destiny::ScopedTimer timer{ "destiny::DynamicArray 100M Insertion." };
+		destiny::DynamicArray<int> a;
+		a.Reserve(100'000'000);
+		for (int i = 0; i < 100'000'000; ++i)
+		{
+			a.Append(i);
+			sink += i;
+		}
+	}
+
+	{
+		destiny::ScopedTimer timer{ "std::vector 100M Insertion." };
+		std::vector<int> a;
+		a.reserve(100'000'000);
+		for (int i = 0; i < 100'000'000; ++i)
+		{
+			a.push_back(i);
+			sink += i;
+		}
+	}
+
+	std::cin.get();
+
+	//{
+	//	destiny::ScopedTimer timer{"destiny::HashMap Keys Not Present Lookup LookUp."};
+	//	volatile int sink = 0;
+
+	//	for (int key : keys)
+	//	{
+	//		sink += std_map.at(key);
+	//	}
+	//}
+
+	//{
+	//	destiny::ScopedTimer timer{"std::unordered_map Keys Not Present Lookup."};
+	//	volatile int sink = 0;
+
+	//	for (int key : missing_keys)
+	//		sink += std_map.contains(key);
+	//}
+
+	////std::cout << hashmap[99];
+
+	//destiny::HashMap<int, int> hashmap1{};
+
+	//for (int i = 0; i < 19; ++i)
+	//{
+	//	hashmap1.Append(i, i + i);
+	//}
+
+	////std::cout << "19 done\n";
+
+	//destiny::HashMap<int, int> hashmap2{};
+
+	//for (int i = 0; i < 20; ++i)
+	//{
+	//	hashmap2.Append(i, i + i);
+	//}
+
+	//std::cout << "20 done\n";
+
+	//destiny::HashMap<int, int> hashmap3{};
+
+	//for (int i = 0; i < 21; ++i)
+	//{
+	//	hashmap3.Append(i, i + i);
+	//}
+
+	//std::cout << "21 done\n";
+
+	//std::cout << hashmap[1];
+
 	//size_t tries = 100'000;
 	//volatile size_t vol = 0;
 	//size_t string_len = 30;
@@ -191,7 +556,7 @@ int main()
 	//std::cin.get();
 	//std::cout << vol;
 
-	volatile size_t sink = 0;
+	//volatile size_t sink = 0;
 	
 	//{
 	//	std::cout << "Running dynamic string test and inserting 100 times in the middle.\n";
@@ -515,98 +880,106 @@ int main()
 
 	//volatile size_t sink = 0;
 
-	size_t TOTAL_TEST_NUM = 10;
+	//destiny::Array<int> array{10};
 
-	{
-		size_t total_microseconds = 0;
+	//for (size_t i = 0; i < 10; i++)
+	//{
+	//	array.Append(i);
+	//}
 
-		destiny::Timer timer{};
-		for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
-		{
-			timer.Start();
+	//destiny::Print(array.GetSlice({}, {}, -1));
 
-			destiny::DynamicArray<size_t> array{};
+	//size_t TOTAL_TEST_NUM = 10;
+	//{
+	//	size_t total_microseconds = 0;
 
-			for (size_t x = 0; x < 10'000'000; x++)
-			{
-				array.Append(x);
-				sink += x;
-			}
-			timer.Stop();
-			total_microseconds += timer.GetMicroSeconds();
-		}
-		std::cout << "average time taken : " << total_microseconds / TOTAL_TEST_NUM << "us" << "\n";
-	}
+	//	destiny::Timer timer{};
+	//	for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
+	//	{
+	//		timer.Start();
 
-	{
-		size_t total_microseconds = 0;
+	//		destiny::DynamicArray<size_t> array{};
 
-		destiny::Timer timer{};
-		for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
-		{
-			timer.Start();
+	//		for (size_t x = 0; x < 10'000'000; x++)
+	//		{
+	//			array.Append(x);
+	//			sink += x;
+	//		}
+	//		timer.Stop();
+	//		total_microseconds += timer.GetMicroSeconds();
+	//	}
+	//	std::cout << "average time taken : " << total_microseconds / TOTAL_TEST_NUM << "us" << "\n";
+	//}
 
-			destiny::ChunkArray<size_t, 256> array{};
+	//{
+	//	size_t total_microseconds = 0;
 
-			for (size_t x = 0; x < 10'000'000; x++)
-			{
-				array.Append(x);
-				sink += x;
-			}
-			timer.Stop();
-			total_microseconds += timer.GetMicroSeconds();
-		}
-		std::cout << "average time taken : " << total_microseconds / TOTAL_TEST_NUM << "us" << "\n";
-	}
+	//	destiny::Timer timer{};
+	//	for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
+	//	{
+	//		timer.Start();
 
-	{
-		size_t total_microseconds = 0;
+	//		destiny::ChunkArray<size_t, 256> array{};
 
-		destiny::ChunkArray<size_t, 256> array{};
+	//		for (size_t x = 0; x < 10'000'000; x++)
+	//		{
+	//			array.Append(x);
+	//			sink += x;
+	//		}
+	//		timer.Stop();
+	//		total_microseconds += timer.GetMicroSeconds();
+	//	}
+	//	std::cout << "average time taken : " << total_microseconds / TOTAL_TEST_NUM << "us" << "\n";
+	//}
 
-		for (size_t x = 0; x < 10'000'000; x++)
-		{
-			array.Append(x);
-			sink += x;
-		}
+	//{
+	//	size_t total_microseconds = 0;
 
-		destiny::Timer timer{};
-		for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
-		{
-			timer.Start();
+	//	destiny::ChunkArray<size_t, 256> array{};
 
-			for (size_t x = 0; x < 1'000'000; x++)
-			{
-				sink += array[x];
-			}
+	//	for (size_t x = 0; x < 10'000'000; x++)
+	//	{
+	//		array.Append(x);
+	//		sink += x;
+	//	}
 
-			timer.Stop();
-			total_microseconds += timer.GetMicroSeconds();
-		}
-		std::cout << "average time taken : " << total_microseconds / TOTAL_TEST_NUM << "us" << "\n";
-	}
+	//	destiny::Timer timer{};
+	//	for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
+	//	{
+	//		timer.Start();
 
-	{
-		size_t total_microseconds = 0;
+	//		for (size_t x = 0; x < 1'000'000; x++)
+	//		{
+	//			sink += array[x];
+	//		}
 
-		destiny::Timer timer{};
-		for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
-		{
-			timer.Start();
+	//		timer.Stop();
+	//		total_microseconds += timer.GetMicroSeconds();
+	//	}
+	//	std::cout << "average time taken : " << total_microseconds / TOTAL_TEST_NUM << "us" << "\n";
+	//}
 
-			std::vector<size_t> array{};
+	//{
+	//	size_t total_microseconds = 0;
 
-			for (size_t x = 0; x < 10'000'000; x++)
-			{
-				array.push_back(x);
-				sink += x;
-			}
-			timer.Stop();
-			total_microseconds += timer.GetMicroSeconds();
-		}
-		std::cout << "average time taken : " << total_microseconds / TOTAL_TEST_NUM << "us" << "\n";
-	}
+	//	destiny::Timer timer{};
+	//	for (size_t i = 0; i < TOTAL_TEST_NUM; i++)
+	//	{
+	//		timer.Start();
+
+	//		std::vector<size_t> array{};
+
+	//		for (size_t x = 0; x < 10'000'000; x++)
+	//		{
+	//			array.push_back(x);
+	//			sink += x;
+	//		}
+	//		timer.Stop();
+	//		total_microseconds += timer.GetMicroSeconds();
+	//	}
+	//	std::cout << "average time taken : " << total_microseconds / TOTAL_TEST_NUM << "us" << "\n";
+	//}
 
 	//BeginStringTests();
-	std::cin.get();
+	//std::cin.get();
 }

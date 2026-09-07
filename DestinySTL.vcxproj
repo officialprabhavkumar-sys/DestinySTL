@@ -182,9 +182,11 @@
     <ClInclude Include="Include\Array.h" />
     <ClInclude Include="Include\Atomic.h" />
     <ClInclude Include="Include\ChunkArray.h" />
+    <ClInclude Include="Include\Destiny\Allocator.h" />
     <ClInclude Include="Include\Destiny\Array.h" />
     <ClInclude Include="Include\Destiny\Atomic.h" />
     <ClInclude Include="Include\Destiny\ChunkArray.h" />
+    <ClInclude Include="Include\Destiny\HashMap.h" />
     <ClInclude Include="Include\Destiny\Memory.h" />
     <ClInclude Include="Include\Destiny\Mutex.h" />
     <ClInclude Include="Include\Destiny\Optional.h" />
